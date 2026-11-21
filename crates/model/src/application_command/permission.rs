@@ -106,3 +106,16 @@ impl ApplicationCommandPermissionType {
         self.0
     }
 }
+
+/// The body of `PUT /applications/{application.id}/guilds/{guild.id}/commands/{command.id}/permissions`.
+///
+/// The endpoint replaces the command's permissions with the list in this body,
+/// so every permission the command should keep has to be sent. See [Discord's
+/// edit application command permissions endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/interactions/application-commands#edit-application-command-permissions
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct EditApplicationCommandPermissionsRequest {
+    /// The permissions to set for the command, up to 100 overwrites.
+    pub permissions: Vec<ApplicationCommandPermissions>,
+}

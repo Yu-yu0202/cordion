@@ -43,7 +43,7 @@ pub use option::{
 };
 pub use permission::{
     ApplicationCommandPermissionType, ApplicationCommandPermissions,
-    GuildApplicationCommandPermissions,
+    EditApplicationCommandPermissionsRequest, GuildApplicationCommandPermissions,
 };
 pub use request::{
     BulkOverwriteApplicationCommand, BulkOverwriteApplicationCommandsRequest,

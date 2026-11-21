@@ -1863,3 +1863,45 @@ fn referenced_models_round_trip() {
     assert_eq!(user.id, UserId::new(96_008_815_106_887_111));
     assert_eq!(serde_json::to_value(user.id).unwrap(), json!("96008815106887111"));
 }
+
+use cordion_model::guild::{GuildRoleMemberCounts, GuildSoundboardSoundList};
+
+/// Tests the guild role member counts response.
+#[test]
+fn guild_role_member_counts_matches_documented_fields() {
+    let counts: GuildRoleMemberCounts =
+        serde_json::from_str(r#"{"613425648685547541": 1337, "1409696176629878905": 2}"#).unwrap();
+
+    assert_eq!(counts.counts.len(), 2);
+    assert_eq!(counts.counts[&cordion_model::id::Id::new(613_425_648_685_547_541)], 1337);
+
+    let value = serde_json::to_value(&counts).unwrap();
+    assert_eq!(value["613425648685547541"], 1337);
+    assert_eq!(value["1409696176629878905"], 2);
+}
+
+/// Tests the guild soundboard sound list response.
+#[test]
+fn guild_soundboard_sound_list_matches_documented_fields() {
+    let list: GuildSoundboardSoundList = serde_json::from_str(
+        r#"{
+            "items": [
+                {
+                    "sound_id": "41771983429993000",
+                    "volume": 0.5,
+                    "name": "Jump",
+                    "emoji_id": null,
+                    "emoji_name": "👀",
+                    "available": true,
+                    "guild_id": "41771983429993937"
+                }
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(list.items.len(), 1);
+    assert_eq!(list.items[0].name, "Jump");
+    assert_eq!(list.items[0].volume, 0.5);
+    assert_eq!(serde_json::to_value(&list).unwrap()["items"][0]["name"], "Jump");
+}

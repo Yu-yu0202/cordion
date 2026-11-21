@@ -197,3 +197,20 @@ pub struct SendLobbyMessageRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flags: Option<MessageFlags>,
 }
+
+/// The body of `PUT /lobbies/{lobby.id}/messages/{message.id}/moderation-metadata`.
+///
+/// Discord documents this body as free-form key–value pairs rather than named
+/// fields, so the whole body is the map: at most 5 keys, key length at most
+/// 1024 characters, and value length at most 2000 characters.
+///
+/// See [Discord's update lobby message moderation metadata endpoint][endpoint]
+/// for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/lobby#update-lobby-message-moderation-metadata
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Default)]
+#[serde(transparent)]
+pub struct UpdateLobbyMessageModerationMetadataRequest {
+    /// The moderation metadata to store, keyed by its arbitrary keys.
+    pub metadata: Metadata,
+}

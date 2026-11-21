@@ -26,7 +26,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::channel::{ChannelType, ForumTagId};
+use crate::channel::{Channel, ChannelType, ForumTagId, ThreadMember};
 use crate::component::Component;
 use crate::message::{AllowedMentions, AttachmentRequest, Embed, MessageFlags};
 use crate::sticker::StickerId;
@@ -218,4 +218,25 @@ pub struct ForumAndMediaThreadMessageParams {
     /// `IS_COMPONENTS_V2` here. Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub flags: Option<MessageFlags>,
+}
+
+/// The response of the archived thread list endpoints.
+///
+/// Returned by `GET /channels/{channel.id}/threads/archived/public`,
+/// `GET /channels/{channel.id}/threads/archived/private`, and
+/// `GET /channels/{channel.id}/users/@me/threads/archived/private`.
+///
+/// See [Discord's list public archived threads endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/channel#list-public-archived-threads
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct ArchivedThreads {
+    /// The archived threads.
+    pub threads: Vec<Channel>,
+
+    /// A thread member for every returned thread the current user has joined.
+    pub members: Vec<ThreadMember>,
+
+    /// Whether more threads match the request than were returned.
+    pub has_more: bool,
 }

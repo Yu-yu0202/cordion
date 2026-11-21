@@ -73,7 +73,9 @@ pub use onboarding::{
 pub use partial::PartialGuild;
 pub use preview::GuildPreview;
 pub use prune::{BeginGuildPruneRequest, GuildPruneCount};
-pub use role::{CreateGuildRoleRequest, ModifyGuildRolePosition, ModifyGuildRoleRequest};
+pub use role::{
+    CreateGuildRoleRequest, GuildRoleMemberCounts, ModifyGuildRolePosition, ModifyGuildRoleRequest,
+};
 pub use scheduled_event::{
     CreateGuildScheduledEventRequest, GuildScheduledEvent, GuildScheduledEventEntity,
     GuildScheduledEventEntityId, GuildScheduledEventEntityMetadata, GuildScheduledEventEntityType,
@@ -84,7 +86,7 @@ pub use scheduled_event::{
 };
 use serde::{Deserialize, Serialize};
 pub use soundboard::{
-    CreateGuildSoundboardSoundRequest, ModifyGuildSoundboardSoundRequest,
+    CreateGuildSoundboardSoundRequest, GuildSoundboardSoundList, ModifyGuildSoundboardSoundRequest,
     SendSoundboardSoundRequest, SoundboardSound, SoundboardSoundId,
 };
 pub use stage_instance::{

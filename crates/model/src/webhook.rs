@@ -342,3 +342,22 @@ pub struct EditWebhookMessageRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub poll: Option<PollCreateRequest>,
 }
+
+/// The body of `POST /channels/{channel.id}/webhooks`.
+///
+/// All fields are optional and are omitted during serialization when `None`.
+/// [`avatar`](Self::avatar) accepts base64-encoded image data.
+///
+/// See [Discord's create webhook endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/webhook#create-webhook
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct CreateWebhookRequest {
+    /// The webhook's name, between 1 and 80 characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+
+    /// Image data for the webhook's default avatar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
+}

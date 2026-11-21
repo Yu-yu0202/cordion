@@ -530,3 +530,59 @@ fn start_thread_in_forum_or_media_thread_request_omits_optional_fields() {
         json!({"name": "First post", "rate_limit_per_user": null, "message": {}})
     );
 }
+
+use cordion_model::channel::{
+    ArchivedThreads, FollowAnnouncementChannelRequest, SetVoiceChannelStatusRequest,
+};
+
+/// Tests the archived thread list response.
+#[test]
+fn archived_threads_matches_documented_fields() {
+    let archived: ArchivedThreads = serde_json::from_str(
+        r#"{
+            "threads": [
+                {"id": "41771983429993001", "type": 11, "name": "old thread"}
+            ],
+            "members": [
+                {"join_timestamp": "2023-09-01T14:48:02.222000+00:00", "flags": 0}
+            ],
+            "has_more": true
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(archived.threads.len(), 1);
+    assert_eq!(archived.members.len(), 1);
+    assert!(archived.has_more);
+    assert_eq!(serde_json::to_value(&archived).unwrap()["has_more"], true);
+}
+
+/// Tests the set voice channel status request body.
+#[test]
+fn set_voice_channel_status_request_matches_documented_fields() {
+    let request: SetVoiceChannelStatusRequest =
+        serde_json::from_str(r#"{"status": "live now"}"#).unwrap();
+
+    assert_eq!(request.status.as_deref(), Some("live now"));
+    assert_eq!(
+        serde_json::to_value(request).unwrap(),
+        serde_json::json!({"status": "live now"})
+    );
+
+    let cleared: SetVoiceChannelStatusRequest = serde_json::from_str("{}").unwrap();
+    assert!(cleared.status.is_none());
+    assert_eq!(serde_json::to_value(&cleared).unwrap(), serde_json::json!({"status": null}));
+}
+
+/// Tests the follow announcement channel request body.
+#[test]
+fn follow_announcement_channel_request_matches_documented_fields() {
+    let request: FollowAnnouncementChannelRequest =
+        serde_json::from_str(r#"{"webhook_channel_id": "41771983429993001"}"#).unwrap();
+
+    assert_eq!(request.webhook_channel_id.get(), 41_771_983_429_993_001);
+    assert_eq!(
+        serde_json::to_value(request).unwrap(),
+        serde_json::json!({"webhook_channel_id": "41771983429993001"})
+    );
+}

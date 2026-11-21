@@ -437,3 +437,30 @@ pub struct EditChannelPermissionsRequest {
     #[serde(rename = "type")]
     pub kind: OverwriteType,
 }
+
+/// The body of `PUT /channels/{channel.id}/voice-status`.
+///
+/// [`status`](Self::status) is nullable and is serialized as `null` when
+/// `None`, which clears the channel's status. Discord limits it to 500
+/// characters.
+///
+/// See [Discord's set voice channel status endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/channel#set-voice-channel-status
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct SetVoiceChannelStatusRequest {
+    /// The voice channel's status, or `None` to clear it.
+    #[serde(default)]
+    pub status: Option<String>,
+}
+
+/// The body of `POST /channels/{channel.id}/followers`.
+///
+/// See [Discord's follow announcement channel endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/channel#follow-announcement-channel
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct FollowAnnouncementChannelRequest {
+    /// The ID of the channel the followed channel should crosspost to.
+    pub webhook_channel_id: ChannelId,
+}

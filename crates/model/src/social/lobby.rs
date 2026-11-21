@@ -29,7 +29,8 @@ use cordion_macro::IdTarget;
 pub use message::{LobbyInvite, LobbyMessage, LobbyMessageMember};
 pub use request::{
     BulkLobbyMemberRequest, CreateLobbyRequest, CreateOrJoinLobbyRequest, LinkLobbyChannelRequest,
-    LobbyMemberRequest, ModifyLobbyRequest, SendLobbyMessageRequest, UpsertLobbyMemberRequest,
+    LobbyMemberRequest, ModifyLobbyRequest, SendLobbyMessageRequest,
+    UpdateLobbyMessageModerationMetadataRequest, UpsertLobbyMemberRequest,
 };
 use serde::{Deserialize, Serialize};
 

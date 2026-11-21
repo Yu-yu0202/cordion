@@ -345,3 +345,22 @@ mod tests {
         assert!(serde_json::from_str::<Permission>("\"18446744073709551616\"").is_err());
     }
 }
+
+/// The response of the computed permissions endpoints.
+///
+/// Returned by `GET /channels/{channel.id}/permissions/member/{user.id}`,
+/// `GET /channels/{channel.id}/permissions/role/{role.id}`,
+/// `GET /guilds/{guild.id}/permissions/member/{user.id}`, and
+/// `GET /guilds/{guild.id}/permissions/role/{role.id}`.
+///
+/// [`permissions`](Self::permissions) excludes channel overwrites for the
+/// channel endpoints.
+///
+/// See [Discord's get guild member permissions endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/guild#get-guild-member-permissions
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct PermissionsResponse {
+    /// The computed permissions as a decimal string bitfield.
+    pub permissions: Permission,
+}

@@ -209,3 +209,27 @@ pub struct CreateGroupDmRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nicks: Option<BTreeMap<UserId, String>>,
 }
+
+/// The body of `PATCH /users/@me`.
+///
+/// All fields are optional and are omitted during serialization when `None`.
+/// [`avatar`](Self::avatar) and [`banner`](Self::banner) accept base64-encoded
+/// image data.
+///
+/// See [Discord's modify current user endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/user#modify-current-user
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct ModifyCurrentUserRequest {
+    /// The user's new username.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+
+    /// Image data for the user's new avatar.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub avatar: Option<String>,
+
+    /// Image data for the user's new banner.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub banner: Option<String>,
+}

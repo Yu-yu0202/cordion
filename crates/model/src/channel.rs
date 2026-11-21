@@ -45,14 +45,15 @@ pub use followed_channel::FollowedChannel;
 pub use forum_tag::{ForumTag, ForumTagId};
 pub use kind::{ChannelType, ForumLayout, SortOrderMode, VideoQualityMode};
 pub use modify::{
-    CreateGuildChannelRequest, EditChannelPermissionsRequest, ModifyGroupDmChannelRequest,
-    ModifyGuildChannelRequest, ModifyThreadChannelRequest,
+    CreateGuildChannelRequest, EditChannelPermissionsRequest, FollowAnnouncementChannelRequest,
+    ModifyGroupDmChannelRequest, ModifyGuildChannelRequest, ModifyThreadChannelRequest,
+    SetVoiceChannelStatusRequest,
 };
 pub use overwrite::{Overwrite, OverwriteId, OverwriteTarget, OverwriteType};
 pub use partial::PartialChannel;
 use serde::{Deserialize, Serialize};
 pub use thread::{
-    ForumAndMediaThreadMessageParams, StartThreadFromMessageRequest,
+    ArchivedThreads, ForumAndMediaThreadMessageParams, StartThreadFromMessageRequest,
     StartThreadInForumOrMediaThreadRequest, StartThreadWithoutMessageRequest,
 };
 pub use thread_member::ThreadMember;

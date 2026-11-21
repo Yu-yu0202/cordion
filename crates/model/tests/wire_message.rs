@@ -1086,3 +1086,88 @@ fn interaction_followup_requests_match_documented_fields() {
     assert_eq!(serde_json::to_value(&poll).unwrap()["answers"][0]["answer_id"], 1);
     let _ = UNIX_EPOCH + Duration::from_secs(0);
 }
+
+use cordion_model::message::{PollAnswerVoters, SearchGuildMessagesResponse};
+
+/// Tests the poll answer voters response.
+#[test]
+fn poll_answer_voters_matches_documented_fields() {
+    let voters: PollAnswerVoters = serde_json::from_str(
+        r#"{
+            "users": [
+                {"id": "41771983429993000", "username": "Nelly", "discriminator": "0001"}
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(voters.users.len(), 1);
+    assert_eq!(voters.users[0].username, "Nelly");
+    assert_eq!(serde_json::to_value(&voters).unwrap()["users"][0]["id"], "41771983429993000");
+}
+
+/// Tests the guild message search response, including the channel grouping.
+#[test]
+fn search_guild_messages_response_matches_documented_fields() {
+    let response: SearchGuildMessagesResponse = serde_json::from_str(
+        r#"{
+            "doing_deep_historical_index": false,
+            "documents_indexed": 100,
+            "total_results": 1,
+            "messages": [
+                [
+                    {
+                        "id": "41771983429993002",
+                        "channel_id": "41771983429993001",
+                        "author": {"id": "41771983429993000", "username": "Nelly", "discriminator": "0001"},
+                        "content": "hello",
+                        "timestamp": "2023-09-01T14:48:02.222000+00:00",
+                        "edited_timestamp": null,
+                        "tts": false,
+                        "mention_everyone": false,
+                        "mentions": [],
+                        "mention_roles": [],
+                        "attachments": [],
+                        "embeds": [],
+                        "pinned": false,
+                        "type": 0
+                    }
+                ]
+            ],
+            "threads": [
+                {"id": "41771983429993001", "type": 0, "name": "general"}
+            ],
+            "members": [
+                {"join_timestamp": "2023-09-01T14:48:02.222000+00:00", "flags": 0}
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    assert!(!response.doing_deep_historical_index);
+    assert_eq!(response.documents_indexed, Some(100));
+    assert_eq!(response.total_results, 1);
+    assert_eq!(response.messages.len(), 1);
+    assert_eq!(response.messages[0].len(), 1);
+    assert_eq!(response.messages[0][0].content, "hello");
+    assert_eq!(response.threads.as_ref().unwrap().len(), 1);
+    assert_eq!(response.members.as_ref().unwrap().len(), 1);
+
+    let value = serde_json::to_value(&response).unwrap();
+    assert_eq!(value["total_results"], 1);
+    assert_eq!(value["messages"][0][0]["content"], "hello");
+    assert_eq!(value["threads"][0]["name"], "general");
+
+    let minimal: SearchGuildMessagesResponse = serde_json::from_str(
+        r#"{"doing_deep_historical_index": true, "total_results": 0, "messages": []}"#,
+    )
+    .unwrap();
+    assert!(minimal.doing_deep_historical_index);
+    assert!(minimal.documents_indexed.is_none());
+    assert!(minimal.threads.is_none());
+    assert!(minimal.members.is_none());
+    let value = serde_json::to_value(&minimal).unwrap();
+    assert!(value.get("documents_indexed").is_none());
+    assert!(value.get("threads").is_none());
+    assert!(value.get("members").is_none());
+}

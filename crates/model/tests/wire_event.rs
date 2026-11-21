@@ -17,13 +17,13 @@ use std::time::Duration;
 use cordion_model::application::{ApplicationFlags, ApplicationIntegrationType};
 use cordion_model::channel::{Channel, ChannelType};
 use cordion_model::event::gateway::{
-    ChannelInfo, ChannelInfoChannel, ChannelPinsUpdate, GatewayEventName, GatewayOpcode,
-    GatewayPayload, GatewayPresenceUpdate, GatewayVoiceStateUpdate, GetGatewayBotResponse,
-    GetGatewayResponse, GuildAuditLogEntryCreate, GuildBanAdd, GuildBanRemove, GuildCreate,
-    GuildEmojisUpdate, GuildIntegrationsUpdate, GuildMemberAdd, GuildMemberRemove,
-    GuildMemberUpdate, GuildMembersChunk, GuildRoleCreate, GuildRoleDelete, GuildRoleUpdate,
-    GuildScheduledEventUserAdd, GuildScheduledEventUserRemove, GuildSoundboardSoundDelete,
-    GuildSoundboardSoundsUpdate, GuildStickersUpdate, Hello, Identify,
+    ChannelInfo, ChannelInfoChannel, ChannelPinsUpdate, GatewayCloseCode, GatewayEventName,
+    GatewayOpcode, GatewayPayload, GatewayPresenceUpdate, GatewayVoiceStateUpdate,
+    GetGatewayBotResponse, GetGatewayResponse, GuildAuditLogEntryCreate, GuildBanAdd,
+    GuildBanRemove, GuildCreate, GuildEmojisUpdate, GuildIntegrationsUpdate, GuildMemberAdd,
+    GuildMemberRemove, GuildMemberUpdate, GuildMembersChunk, GuildRoleCreate, GuildRoleDelete,
+    GuildRoleUpdate, GuildScheduledEventUserAdd, GuildScheduledEventUserRemove,
+    GuildSoundboardSoundDelete, GuildSoundboardSoundsUpdate, GuildStickersUpdate, Hello, Identify,
     IdentifyConnectionProperties, IntegrationDelete, InvalidSession, InviteDelete, MessageDelete,
     MessageDeleteBulk, MessagePollVoteAdd, MessagePollVoteRemove, MessageReactionAdd,
     MessageReactionRemove, MessageReactionRemoveAll, MessageReactionRemoveEmoji, RateLimited,
@@ -2483,4 +2483,52 @@ fn webhooks_update_and_thread_member_update_round_trip() {
         serde_json::from_str(&serde_json::to_string(&member).unwrap()).unwrap();
 
     assert_eq!(round_tripped, member);
+}
+
+/// Tests the Gateway close codes and the reconnect and resume guidance they
+/// carry.
+#[test]
+fn gateway_close_codes_carry_reconnect_guidance() {
+    let code: GatewayCloseCode = serde_json::from_str("4008").unwrap();
+    assert_eq!(code, GatewayCloseCode::RATE_LIMITED);
+    assert_eq!(code.raw(), 4008);
+    assert_eq!(code.should_reconnect(), Some(true));
+    assert_eq!(code.is_resumable(), Some(true));
+
+    let failed: GatewayCloseCode = serde_json::from_str("4004").unwrap();
+    assert_eq!(failed, GatewayCloseCode::AUTHENTICATION_FAILED);
+    assert_eq!(failed.should_reconnect(), Some(false));
+    assert_eq!(failed.is_resumable(), Some(true));
+
+    let timed_out: GatewayCloseCode = serde_json::from_str("4009").unwrap();
+    assert_eq!(timed_out, GatewayCloseCode::SESSION_TIMED_OUT);
+    assert_eq!(timed_out.should_reconnect(), Some(true));
+    assert_eq!(timed_out.is_resumable(), Some(false));
+
+    for (code, reconnect) in [
+        (GatewayCloseCode::UNKNOWN_ERROR, true),
+        (GatewayCloseCode::UNKNOWN_OPCODE, true),
+        (GatewayCloseCode::DECODE_ERROR, true),
+        (GatewayCloseCode::NOT_AUTHENTICATED, true),
+        (GatewayCloseCode::ALREADY_AUTHENTICATED, true),
+        (GatewayCloseCode::INVALID_SEQ, true),
+        (GatewayCloseCode::INVALID_SHARD, false),
+        (GatewayCloseCode::SHARDING_REQUIRED, false),
+        (GatewayCloseCode::INVALID_API_VERSION, false),
+        (GatewayCloseCode::INVALID_INTENTS, false),
+        (GatewayCloseCode::DISALLOWED_INTENTS, false),
+    ] {
+        assert_eq!(code.should_reconnect(), Some(reconnect));
+        assert_eq!(code.is_resumable(), Some(true));
+    }
+
+    let unknown: GatewayCloseCode = serde_json::from_str("4006").unwrap();
+    assert_eq!(unknown.raw(), 4006);
+    assert_eq!(unknown.should_reconnect(), None);
+    assert_eq!(unknown.is_resumable(), None);
+    assert_eq!(GatewayCloseCode::from(4999).raw(), 4999);
+    assert_eq!(
+        serde_json::to_value(GatewayCloseCode::DISALLOWED_INTENTS).unwrap(),
+        serde_json::json!(4014)
+    );
 }

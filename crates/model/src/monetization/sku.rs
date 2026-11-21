@@ -17,6 +17,8 @@
 mod flags;
 mod kind;
 
+use std::time::SystemTime;
+
 use cordion_macro::IdTarget;
 pub use flags::SkuFlags;
 pub use kind::SkuKind;
@@ -53,6 +55,56 @@ pub struct Sku {
 
     /// Purchase availability and subscription access flags.
     pub flags: SkuFlags,
+
+    /// The SKU this SKU depends on, when it is only sold alongside another.
+    ///
+    /// Discord does not list this field in the structure table; it appears in
+    /// the resource's own examples and is nullable, so `None` is serialized as
+    /// `null`.
+    #[serde(default)]
+    pub dependent_sku_id: Option<SkuId>,
+
+    /// The manifest labels Discord assigns to the SKU.
+    ///
+    /// Like [`dependent_sku_id`](Self::dependent_sku_id), this field appears
+    /// only in the resource's examples and is nullable.
+    #[serde(default)]
+    pub manifest_labels: Option<Vec<String>>,
+
+    /// The access type of the SKU.
+    ///
+    /// Like [`dependent_sku_id`](Self::dependent_sku_id), this field appears
+    /// only in the resource's examples.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access_type: Option<u8>,
+
+    /// The features enabled for the SKU.
+    ///
+    /// Like [`dependent_sku_id`](Self::dependent_sku_id), this field appears
+    /// only in the resource's examples.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub features: Option<Vec<String>>,
+
+    /// When the SKU was released.
+    ///
+    /// Like [`dependent_sku_id`](Self::dependent_sku_id), this field appears
+    /// only in the resource's examples and is nullable.
+    #[serde(default)]
+    pub release_date: Option<SystemTime>,
+
+    /// Whether the SKU requires a premium subscription.
+    ///
+    /// Like [`dependent_sku_id`](Self::dependent_sku_id), this field appears
+    /// only in the resource's examples.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub premium: Option<bool>,
+
+    /// Whether the SKU is gated behind an age check.
+    ///
+    /// Like [`dependent_sku_id`](Self::dependent_sku_id), this field appears
+    /// only in the resource's examples.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub show_age_gate: Option<bool>,
 }
 
 impl Identifiable for Sku {

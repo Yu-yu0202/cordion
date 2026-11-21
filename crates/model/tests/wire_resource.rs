@@ -2119,3 +2119,190 @@ fn auto_moderation_rule_requests_round_trip_fields() {
     assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
     assert_eq!(serde_json::from_str::<ModifyAutoModerationRuleRequest>("{}").unwrap(), empty);
 }
+
+use cordion_model::emoji::ApplicationEmojiList;
+use cordion_model::monetization::entitlement::Entitlement;
+use cordion_model::monetization::sku::Sku;
+use cordion_model::permission::PermissionsResponse;
+use cordion_model::sticker::ModifyGuildStickerRequest;
+use cordion_model::user::ModifyCurrentUserRequest;
+use cordion_model::webhook::CreateWebhookRequest;
+
+/// Tests the create webhook request body.
+#[test]
+fn create_webhook_request_matches_documented_fields() {
+    let request: CreateWebhookRequest = serde_json::from_str(
+        r#"{"name": "Test Webhook", "avatar": "data:image/png;base64,BASE64"}"#,
+    )
+    .unwrap();
+
+    assert_eq!(request.name.as_deref(), Some("Test Webhook"));
+    assert_eq!(request.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        serde_json::json!({"name": "Test Webhook", "avatar": "data:image/png;base64,BASE64"})
+    );
+
+    assert_eq!(
+        serde_json::to_value(CreateWebhookRequest { name: None, avatar: None }).unwrap(),
+        serde_json::json!({})
+    );
+}
+
+/// Tests the computed permissions response.
+#[test]
+fn permissions_response_matches_documented_fields() {
+    let response: PermissionsResponse = serde_json::from_str(r#"{"permissions": "2112"}"#).unwrap();
+
+    assert_eq!(response.permissions.bits(), 2112);
+    assert_eq!(
+        serde_json::to_value(response).unwrap(),
+        serde_json::json!({"permissions": "2112"})
+    );
+}
+
+/// Tests the modify guild sticker request body.
+#[test]
+fn modify_guild_sticker_request_matches_documented_fields() {
+    let request: ModifyGuildStickerRequest = serde_json::from_str(
+        r#"{"name": "Wave", "description": "Wumpus waves hello", "tags": "wumpus, wave"}"#,
+    )
+    .unwrap();
+
+    assert_eq!(request.name.as_deref(), Some("Wave"));
+    assert_eq!(request.tags.as_deref(), Some("wumpus, wave"));
+
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        serde_json::json!({
+            "name": "Wave",
+            "description": "Wumpus waves hello",
+            "tags": "wumpus, wave"
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(ModifyGuildStickerRequest {
+            name: None,
+            description: None,
+            tags: None,
+        })
+        .unwrap(),
+        serde_json::json!({})
+    );
+}
+
+/// Tests the modify current user request body.
+#[test]
+fn modify_current_user_request_matches_documented_fields() {
+    let request: ModifyCurrentUserRequest = serde_json::from_str(
+        r#"{"username": "new-name", "avatar": "data:image/png;base64,BASE64", "banner": null}"#,
+    )
+    .unwrap();
+
+    assert_eq!(request.username.as_deref(), Some("new-name"));
+    assert_eq!(request.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
+    assert!(request.banner.is_none());
+
+    let value = serde_json::to_value(&request).unwrap();
+    assert_eq!(value["username"], "new-name");
+    assert!(value.get("banner").is_none());
+    assert_eq!(
+        serde_json::to_value(ModifyCurrentUserRequest {
+            username: None,
+            avatar: None,
+            banner: None,
+        })
+        .unwrap(),
+        serde_json::json!({})
+    );
+}
+
+/// Tests the application emoji list response.
+#[test]
+fn application_emoji_list_matches_documented_fields() {
+    let list: ApplicationEmojiList =
+        serde_json::from_str(r#"{"items": [{"id": "41771983429993000", "name": "wave"}]}"#)
+            .unwrap();
+
+    assert_eq!(list.items.len(), 1);
+    assert_eq!(list.items[0].name.as_deref(), Some("wave"));
+    assert_eq!(
+        serde_json::to_value(&list).unwrap(),
+        serde_json::json!({"items": [{"id": "41771983429993000", "name": "wave"}]})
+    );
+}
+
+/// Tests that the SKU fields that only appear in Discord's examples decode and
+/// round-trip.
+#[test]
+fn sku_decodes_example_only_fields() {
+    let sku: Sku = serde_json::from_str(
+        r#"{
+            "id": "847199849233514547",
+            "type": 5,
+            "application_id": "41771983429993937",
+            "name": "Wumpus Beyond",
+            "slug": "wumpus-beyond",
+            "flags": 4,
+            "dependent_sku_id": null,
+            "manifest_labels": null,
+            "access_type": 1,
+            "features": [],
+            "release_date": null,
+            "premium": false,
+            "show_age_gate": false
+        }"#,
+    )
+    .unwrap();
+
+    assert!(sku.dependent_sku_id.is_none());
+    assert!(sku.manifest_labels.is_none());
+    assert_eq!(sku.access_type, Some(1));
+    assert_eq!(sku.features.as_ref().unwrap().len(), 0);
+    assert!(sku.release_date.is_none());
+    assert_eq!(sku.premium, Some(false));
+    assert_eq!(sku.show_age_gate, Some(false));
+
+    let value = serde_json::to_value(&sku).unwrap();
+    assert!(value["dependent_sku_id"].is_null());
+    assert!(value["manifest_labels"].is_null());
+    assert_eq!(value["access_type"], 1);
+    assert_eq!(value["features"], serde_json::json!([]));
+    assert!(value["release_date"].is_null());
+    assert!(value.get("premium").is_none() || value["premium"] == false);
+}
+
+/// Tests that the entitlement fields that only appear in Discord's examples
+/// decode and round-trip.
+#[test]
+fn entitlement_decodes_example_only_fields() {
+    let entitlement: Entitlement = serde_json::from_str(
+        r#"{
+            "id": "1158857122189168804",
+            "sku_id": "1158857122189168803",
+            "application_id": "41771983429993937",
+            "user_id": "41771983429993000",
+            "type": 8,
+            "deleted": false,
+            "consumed": null,
+            "starts_at": "2024-01-01T00:00:00.000000+00:00",
+            "ends_at": null,
+            "guild_id": null,
+            "promotion_id": null,
+            "gift_code_flags": 0,
+            "subscription_id": "1278078770116427839"
+        }"#,
+    )
+    .unwrap();
+
+    assert!(entitlement.promotion_id.is_none());
+    assert_eq!(entitlement.gift_code_flags, Some(0));
+    assert_eq!(entitlement.subscription_id, Some(1_278_078_770_116_427_839));
+
+    let value = serde_json::to_value(&entitlement).unwrap();
+    assert!(value["promotion_id"].is_null());
+    assert_eq!(value["gift_code_flags"], 0);
+    assert_eq!(value["subscription_id"], "1278078770116427839");
+    // The fields Discord documents keep their wire shape.
+    assert_eq!(value["starts_at"], "2024-01-01T00:00:00+00:00");
+}

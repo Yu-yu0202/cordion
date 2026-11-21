@@ -206,3 +206,14 @@ pub struct ModifyApplicationEmojiRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
 }
+
+/// The response of `GET /applications/{application.id}/emojis`.
+///
+/// See [Discord's list application emojis endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/emoji#list-application-emojis
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct ApplicationEmojiList {
+    /// The application's emojis.
+    pub items: Vec<Emoji>,
+}

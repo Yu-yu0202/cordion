@@ -85,7 +85,7 @@ impl EntitlementType {
 /// See [Discord's entitlement object][object] for details.
 ///
 /// [object]: https://docs.discord.com/developers/resources/entitlement#entitlement-object
-#[derive(Clone, Copy, PartialEq, Eq, IdTarget, Serialize, Deserialize, Debug)]
+#[derive(Clone, PartialEq, Eq, IdTarget, Serialize, Deserialize, Debug)]
 pub struct Entitlement {
     /// The entitlement's ID.
     pub id: EntitlementId,
@@ -130,6 +130,29 @@ pub struct Entitlement {
     /// For consumable items, whether the entitlement has been consumed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub consumed: Option<bool>,
+
+    /// The ID of the promotion that granted the entitlement.
+    ///
+    /// Discord does not list this field in the structure table; it appears in
+    /// the resource's own examples and is nullable, so `None` is serialized as
+    /// `null`.
+    #[serde(default)]
+    pub promotion_id: Option<String>,
+
+    /// The flags of the gift code the entitlement was granted with.
+    ///
+    /// Like [`promotion_id`](Self::promotion_id), this field appears only in
+    /// the resource's examples.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gift_code_flags: Option<u32>,
+
+    /// The ID of the subscription the entitlement belongs to.
+    ///
+    /// Like [`promotion_id`](Self::promotion_id), this field appears only in
+    /// the resource's examples, is nullable, and is not a resource ID Cordion
+    /// models, so it stays a raw `u64`.
+    #[serde(default, with = "crate::id::snowflake_option")]
+    pub subscription_id: Option<u64>,
 }
 
 impl Identifiable for Entitlement {

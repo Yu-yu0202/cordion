@@ -47,7 +47,8 @@ pub use misc::{
     MessageActivityType, MessageCall, RoleSubscriptionData, SharedClientTheme,
 };
 pub use poll::{
-    Poll, PollAnswer, PollAnswerCount, PollCreateRequest, PollLayoutType, PollMedia, PollResults,
+    Poll, PollAnswer, PollAnswerCount, PollAnswerVoters, PollCreateRequest, PollLayoutType,
+    PollMedia, PollResults,
 };
 pub use reaction::{Reaction, ReactionCountDetails};
 pub use reference::{MessageReference, MessageReferenceType, MessageSnapshot, PartialMessage};
@@ -55,7 +56,7 @@ pub use request::{BulkDeleteMessagesRequest, CreateMessageRequest, EditMessageRe
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::application::{ApplicationId, PartialApplication};
-use crate::channel::{Channel, ChannelId, ChannelType};
+use crate::channel::{Channel, ChannelId, ChannelType, ThreadMember};
 use crate::component::Component;
 use crate::guild::{GuildId, PartialGuildMember};
 use crate::id::{Id, Identifiable};
@@ -539,4 +540,37 @@ pub struct GetChannelPinsResponse {
 
     /// Whether the channel has more pins before the returned page.
     pub has_more: bool,
+}
+
+/// The response of `GET /guilds/{guild.id}/messages/search`.
+///
+/// [`messages`](Self::messages) is grouped by channel: each inner array holds
+/// the messages of one channel, and the matching channel is reported in
+/// [`threads`](Self::threads) at the same index.
+///
+/// See [Discord's search guild messages endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/message#search-guild-messages
+#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
+pub struct SearchGuildMessagesResponse {
+    /// Whether the response covers only the messages indexed so far.
+    pub doing_deep_historical_index: bool,
+
+    /// The number of messages indexed so far.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub documents_indexed: Option<u64>,
+
+    /// The total number of messages matching the search.
+    pub total_results: u64,
+
+    /// The matching messages, grouped by channel.
+    pub messages: Vec<Vec<Message>>,
+
+    /// The channels the matching messages were found in, one per inner array.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub threads: Option<Vec<Channel>>,
+
+    /// The thread members the matching messages belong to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub members: Option<Vec<ThreadMember>>,
 }

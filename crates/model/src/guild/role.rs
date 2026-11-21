@@ -149,3 +149,19 @@ pub struct ModifyGuildRoleRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mentionable: Option<bool>,
 }
+
+/// The response of `GET /guilds/{guild.id}/roles/member-counts`.
+///
+/// Discord returns a bare object mapping role IDs to the number of members that
+/// hold the role, so this type serializes as that object and does not include
+/// the `@everyone` role.
+///
+/// See [Discord's get guild role member counts endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/guild#get-guild-role-member-counts
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Default)]
+#[serde(transparent)]
+pub struct GuildRoleMemberCounts {
+    /// The member count of each role, keyed by role ID.
+    pub counts: std::collections::BTreeMap<RoleId, u64>,
+}

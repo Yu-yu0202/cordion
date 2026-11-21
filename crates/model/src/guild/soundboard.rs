@@ -168,3 +168,14 @@ pub struct SendSoundboardSoundRequest {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_guild_id: Option<GuildId>,
 }
+
+/// The response of `GET /guilds/{guild.id}/soundboard-sounds`.
+///
+/// See [Discord's list guild soundboard sounds endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/soundboard#list-guild-soundboard-sounds
+#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
+pub struct GuildSoundboardSoundList {
+    /// The guild's soundboard sounds.
+    pub items: Vec<SoundboardSound>,
+}

@@ -874,3 +874,27 @@ fn edit_current_application_request_matches_documented_fields() {
         serde_json::json!({})
     );
 }
+
+use cordion_model::application_command::EditApplicationCommandPermissionsRequest;
+
+/// Tests the edit application command permissions request body.
+#[test]
+fn edit_application_command_permissions_matches_documented_fields() {
+    let request: EditApplicationCommandPermissionsRequest = serde_json::from_str(
+        r#"{
+            "permissions": [
+                {"id": "41771983429993000", "type": 2, "permission": true},
+                {"id": "41771983429993001", "type": 1, "permission": false}
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(request.permissions.len(), 2);
+    assert_eq!(request.permissions[0].id, 41_771_983_429_993_000);
+
+    let value = serde_json::to_value(&request).unwrap();
+    assert_eq!(value["permissions"][0]["id"], "41771983429993000");
+    assert_eq!(value["permissions"][1]["type"], 1);
+    assert_eq!(value["permissions"][1]["permission"], false);
+}

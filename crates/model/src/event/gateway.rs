@@ -13,6 +13,7 @@
 //!
 //! [events]: https://docs.discord.com/developers/events/gateway-events
 
+mod close_code;
 mod connection;
 mod event_name;
 mod events;
@@ -21,6 +22,7 @@ mod opcode;
 mod payload;
 mod send;
 
+pub use close_code::GatewayCloseCode;
 pub use connection::{GetGatewayBotResponse, GetGatewayResponse, SessionStartLimit};
 pub use event_name::GatewayEventName;
 pub use events::{

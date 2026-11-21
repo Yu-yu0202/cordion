@@ -200,3 +200,14 @@ pub struct PollCreateRequest {
     )]
     pub layout_type: Option<PollLayoutType>,
 }
+
+/// The response of `GET /channels/{channel.id}/polls/{message.id}/answers/{answer_id}`.
+///
+/// See [Discord's get answer voters endpoint][endpoint] for details.
+///
+/// [endpoint]: https://docs.discord.com/developers/resources/poll#get-answer-voters
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
+pub struct PollAnswerVoters {
+    /// The users who voted for the answer.
+    pub users: Vec<crate::user::User>,
+}

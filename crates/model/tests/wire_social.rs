@@ -331,3 +331,42 @@ fn application_identity_list_matches_documented_fields() {
     assert_eq!(value["username"], "new-name");
     assert!(value.get("data").is_none());
 }
+
+use cordion_model::social::identity_profile::DeleteApplicationIdentityRequest;
+use cordion_model::social::lobby::UpdateLobbyMessageModerationMetadataRequest;
+
+/// Tests the lobby message moderation metadata request body.
+#[test]
+fn update_lobby_message_moderation_metadata_matches_documented_fields() {
+    let request: UpdateLobbyMessageModerationMetadataRequest =
+        serde_json::from_str(r#"{"decision": "allow", "reason": "reviewed"}"#).unwrap();
+
+    assert_eq!(request.metadata.len(), 2);
+    assert_eq!(request.metadata["decision"], "allow");
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        serde_json::json!({"decision": "allow", "reason": "reviewed"})
+    );
+
+    assert_eq!(
+        serde_json::to_value(UpdateLobbyMessageModerationMetadataRequest::default()).unwrap(),
+        serde_json::json!({})
+    );
+}
+
+/// Tests the delete application identity request body.
+#[test]
+fn delete_application_identity_request_matches_documented_fields() {
+    let request: DeleteApplicationIdentityRequest =
+        serde_json::from_str(r#"{"provider_id": "provider-id"}"#).unwrap();
+
+    assert_eq!(request.provider_id.as_deref(), Some("provider-id"));
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        serde_json::json!({"provider_id": "provider-id"})
+    );
+
+    let empty: DeleteApplicationIdentityRequest = serde_json::from_str("{}").unwrap();
+    assert!(empty.provider_id.is_none());
+    assert_eq!(serde_json::to_value(&empty).unwrap(), serde_json::json!({}));
+}
