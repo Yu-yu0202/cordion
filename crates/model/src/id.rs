@@ -100,6 +100,9 @@ pub struct Id<T: IdTarget> {
 }
 
 impl<T: IdTarget> Id<T> {
+    /// The Discord epoch, in milliseconds since the Unix epoch.
+    pub const DISCORD_EPOCH: u64 = 1_420_070_400_000;
+
     /// Creates an ID from its raw `u64` value.
     ///
     /// No snowflake structure is validated; the timestamp, worker, and sequence
@@ -158,6 +161,51 @@ impl<T: IdTarget> Id<T> {
     #[must_use]
     pub const fn cast<U: IdTarget>(self) -> Id<U> {
         Id::<U>::new(self.id)
+    }
+
+    /// Returns the timestamp of the snowflake in milliseconds since the Unix epoch.
+    ///
+    /// This not validates the snowflake structure; it simply extracts the timestamp bits and adds the Discord epoch.
+    #[inline]
+    #[must_use]
+    pub const fn timestamp(&self) -> u64 {
+        (self.id >> 22) + Self::DISCORD_EPOCH
+    }
+
+    /// Returns the worker ID of the snowflake.
+    ///
+    /// This not validates the snowflake structure; it simply extracts the worker ID bits.
+    #[inline]
+    #[must_use]
+    pub const fn worker_id(&self) -> u8 {
+        ((self.id >> 17) & 0x1F) as u8
+    }
+
+    /// Returns the process ID of the snowflake.
+    ///
+    /// This not validates the snowflake structure; it simply extracts the process ID bits.
+    #[inline]
+    #[must_use]
+    pub const fn process_id(&self) -> u8 {
+        ((self.id >> 12) & 0x1F) as u8
+    }
+
+    /// Returns the increment of the snowflake.
+    ///
+    /// This not validates the snowflake structure; it simply extracts the increment bits.
+    #[inline]
+    #[must_use]
+    pub const fn increment(&self) -> u16 {
+        (self.id & 0xFFF) as u16
+    }
+
+    /// Returns the timestamp of the snowflake as a [`std::time::SystemTime`].
+    ///
+    /// This not validates the snowflake structure.
+    #[inline]
+    #[must_use]
+    pub fn created_at(&self) -> std::time::SystemTime {
+        std::time::UNIX_EPOCH + std::time::Duration::from_millis(self.timestamp())
     }
 }
 
