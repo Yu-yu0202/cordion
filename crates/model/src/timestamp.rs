@@ -32,6 +32,9 @@ const NANOS_PER_SECOND: u128 = 1_000_000_000;
 ///
 /// Returns an error if the year is outside `0000..=9999` or the value cannot be
 /// represented as a Unix timestamp.
+///
+/// # Errors
+/// Returns an error if the time cannot be represented as a Unix timestamp or if the year is outside the range `0000..=9999`.
 pub fn serialize<S>(time: &SystemTime, serializer: S) -> Result<S::Ok, S::Error>
 where
     S: Serializer,
@@ -44,6 +47,9 @@ where
 /// Deserializes an ISO 8601 timestamp into a [`SystemTime`].
 ///
 /// See the [module documentation](self) for the accepted syntax.
+///
+/// # Errors
+/// Returns an error if the input string is not a valid ISO 8601 timestamp or if the resulting time cannot be represented as a Unix timestamp.
 pub fn deserialize<'de, D>(deserializer: D) -> Result<SystemTime, D::Error>
 where
     D: Deserializer<'de>,
@@ -82,6 +88,9 @@ pub mod option {
     use serde::{Deserialize, Deserializer, Serializer};
 
     /// Serializes `time`, emitting `null` for `None`.
+    ///
+    /// # Errors
+    /// Returns an error if the time cannot be represented as a Unix timestamp or if the year is outside the range `0000..=9999`.
     pub fn serialize<S>(time: &Option<SystemTime>, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: Serializer,
@@ -93,6 +102,9 @@ pub mod option {
     }
 
     /// Deserializes a timestamp or `null` into an `Option`.
+    ///
+    /// # Errors
+    /// Returns an error if the input string is not a valid ISO 8601 timestamp or if the resulting time cannot be represented as a Unix timestamp.
     pub fn deserialize<'de, D>(deserializer: D) -> Result<Option<SystemTime>, D::Error>
     where
         D: Deserializer<'de>,
