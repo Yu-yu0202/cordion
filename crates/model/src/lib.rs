@@ -1,4 +1,6 @@
 /*
+ * SPDX-License-Identifier: MPL-2.0
+ *
  * Copyright (c) 2026 Yu-yu0202
  *
  * This Source Code Form is subject to the terms of the
@@ -90,7 +92,7 @@ pub mod permission;
 pub mod role;
 pub mod social;
 pub mod sticker;
-mod timestamp;
+pub mod timestamp;
 pub mod user;
 pub mod voice;
 pub mod webhook;
