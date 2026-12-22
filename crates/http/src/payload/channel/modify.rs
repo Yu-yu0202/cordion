@@ -14,11 +14,13 @@
 //! [`ModifyGroupDmChannelPayload`], and [`ModifyThreadChannelPayload`] are the
 //! three parameter tables of `PATCH /channels/{channel.id}`.
 //!
-//! Check the field documentation when building an edit. For example,
-//! [`ModifyGuildChannelPayload::topic`] set to `None` sends `null`, while
-//! [`ModifyGuildChannelPayload::name`] set to `None` omits the key. This type
-//! cannot omit `topic` to preserve it. The edit body also depends on the
-//! kind of channel; a group DM and a thread use different field sets.
+//! Check the field documentation when building an edit. Nullable fields use
+//! [`Patch`](crate::patch::Patch): `Patch::Unchanged` omits the key and
+//! preserves the current value, `Patch::Null` sends `null` and resets it, and
+//! `Patch::Set` sets a value. Other optional fields use `Option` and are
+//! omitted when `None`; for example, [`ModifyGuildChannelPayload::name`] set
+//! to `None` omits the key. The edit body also depends on the kind of channel;
+//! a group DM and a thread use different field sets.
 //!
 //! See [Discord's channel resource][resource] for details.
 //!
@@ -31,6 +33,8 @@ use cordion_model::channel::{
     Overwrite, SortOrderMode, VideoQualityMode,
 };
 use serde::Serialize;
+
+use crate::patch::Patch;
 
 /// The body of `POST /guilds/{guild.id}/channels`.
 ///
@@ -158,10 +162,10 @@ pub struct CreateGuildChannelPayload<'a> {
 
 /// The guild-channel parameter table of `PATCH /channels/{channel.id}`.
 ///
-/// Discord documents every parameter of the endpoint as optional. A field
-/// documented as nullable serializes as `null` when `None`, which resets that
-/// setting; every other field is omitted when `None`, which leaves the current
-/// value in place.
+/// Discord documents every parameter of the endpoint as optional. Nullable
+/// fields use [`Patch`] so `Patch::Unchanged` leaves the current value,
+/// `Patch::Null` resets it, and `Patch::Set` sets it. Every other optional
+/// field is omitted when `None`.
 ///
 /// See [Discord's modify channel endpoint][endpoint] for details.
 ///
@@ -185,69 +189,80 @@ pub struct ModifyGuildChannelPayload<'a> {
     /// The channel's sorting position, where channels sharing a position are
     /// sorted by ID.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub position: Option<i32>,
+    /// `Patch::Null` resets the position.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub position: Patch<i32>,
 
     /// The channel's topic.
     ///
     /// Up to 1024 characters, or up to 4096 for `GUILD_FORUM` and `GUILD_MEDIA`
-    /// channels. Nullable: `None` is serialized as `null`.
-    pub topic: Option<Cow<'a, str>>,
+    /// channels. `Patch::Null` clears the topic.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub topic: Patch<Cow<'a, str>>,
 
     /// Whether the channel is age-restricted.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub nsfw: Option<bool>,
+    /// `Patch::Null` resets this setting.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub nsfw: Patch<bool>,
 
     /// Seconds a user must wait before sending another message, from 0 through
     /// 21600.
     ///
     /// Bots and users with [`BYPASS_SLOWMODE`](cordion_model::permission::Permission::BYPASS_SLOWMODE)
     /// are unaffected.
-    /// Nullable: `None` is serialized as `null`.
-    pub rate_limit_per_user: Option<u64>,
+    /// `Patch::Null` resets the slowmode.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub rate_limit_per_user: Patch<u64>,
 
     /// The bitrate of a voice or stage channel in bits per second, at least
     /// 8000.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub bitrate: Option<u64>,
+    /// `Patch::Null` resets the bitrate.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub bitrate: Patch<u64>,
 
     /// The user limit of a voice or stage channel, where `0` means no limit.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub user_limit: Option<u64>,
+    /// `Patch::Null` resets the user limit.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub user_limit: Patch<u64>,
 
     /// The channel's permission overwrites for roles and members.
     ///
     /// Discord accepts partial overwrite objects whose `allow` and `deny` keys
     /// may be omitted; this type always sends both, and Discord reads an omitted
     /// or `null` value as `"0"`. Modifying overwrites requires the
-    /// `MANAGE_ROLES` permission. Nullable: `None` is serialized as `null`.
-    pub permission_overwrites: Option<Cow<'a, [Overwrite]>>,
+    /// `MANAGE_ROLES` permission. `Patch::Null` resets the overwrites.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub permission_overwrites: Patch<Cow<'a, [Overwrite]>>,
 
     /// The ID of the new parent category of the channel.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub parent_id: Option<ChannelId>,
+    /// `Patch::Null` removes the channel from its parent category.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub parent_id: Patch<ChannelId>,
 
     /// The voice region ID of a voice or stage channel.
     ///
-    /// Discord selects the region automatically when this is `null`. Nullable:
-    /// `None` is serialized as `null`.
-    pub rtc_region: Option<Cow<'a, str>>,
+    /// Discord selects the region automatically when this is `null`.
+    /// `Patch::Null` clears the region override.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub rtc_region: Patch<Cow<'a, str>>,
 
     /// The camera video quality mode of a voice or stage channel.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub video_quality_mode: Option<VideoQualityMode>,
+    /// `Patch::Null` resets the video quality mode.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub video_quality_mode: Patch<VideoQualityMode>,
 
     /// The default auto-archive duration, in minutes, that clients use for new
     /// threads in the channel.
     ///
-    /// Discord accepts `60`, `1440`, `4320`, and `10080`. Nullable: `None` is
-    /// serialized as `null`.
-    pub default_auto_archive_duration: Option<u16>,
+    /// Discord accepts `60`, `1440`, `4320`, and `10080`. `Patch::Null` resets
+    /// the duration.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_auto_archive_duration: Patch<u16>,
 
     /// The channel's flags.
     ///
@@ -266,8 +281,9 @@ pub struct ModifyGuildChannelPayload<'a> {
     /// The emoji shown in the add-reaction button of a new `GUILD_FORUM` or
     /// `GUILD_MEDIA` thread.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub default_reaction_emoji: Option<Cow<'a, DefaultReaction>>,
+    /// `Patch::Null` clears the emoji.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_reaction_emoji: Patch<Cow<'a, DefaultReaction>>,
 
     /// The initial `rate_limit_per_user` copied to new threads in the channel.
     ///
@@ -279,8 +295,9 @@ pub struct ModifyGuildChannelPayload<'a> {
     /// The default sort order of posts in a `GUILD_FORUM` or `GUILD_MEDIA`
     /// channel.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    pub default_sort_order: Option<SortOrderMode>,
+    /// `Patch::Null` resets the sort order.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_sort_order: Patch<SortOrderMode>,
 
     /// The default forum layout of a `GUILD_FORUM` channel.
     ///
@@ -361,8 +378,9 @@ pub struct ModifyThreadChannelPayload<'a> {
     ///
     /// Bots and users with [`BYPASS_SLOWMODE`](cordion_model::permission::Permission::BYPASS_SLOWMODE)
     /// are unaffected.
-    /// Nullable: `None` is serialized as `null`.
-    pub rate_limit_per_user: Option<u64>,
+    /// `Patch::Null` resets the slowmode.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub rate_limit_per_user: Patch<u64>,
 
     /// The thread's flags.
     ///

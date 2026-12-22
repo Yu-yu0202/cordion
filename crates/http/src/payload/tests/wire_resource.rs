@@ -22,6 +22,7 @@ use cordion_model::user::User;
 use serde_json::json;
 
 use super::{EVERYONE_ROLE, request_channel_id};
+use crate::patch::Patch;
 use crate::payload::auto_moderation::{
     CreateAutoModerationRulePayload, ModifyAutoModerationRulePayload,
 };
@@ -152,17 +153,25 @@ fn webhook_modification_requests_omit_absent_fields() {
     .unwrap();
 
     assert_eq!(modify.name.as_deref(), Some("Spooky Webhook"));
-    assert_eq!(modify.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
+    assert_eq!(
+        modify.avatar.get().map(|avatar| &**avatar),
+        Some("data:image/png;base64,BASE64")
+    );
     assert_eq!(modify.channel_id.unwrap().get(), 41_771_983_423_143_937);
 
     let value = serde_json::to_value(&modify).unwrap();
     assert_eq!(value["name"], "Spooky Webhook");
+    assert_eq!(value["avatar"], "data:image/png;base64,BASE64");
     assert_eq!(value["channel_id"], "41771983423143937");
+
+    let cleared: ModifyWebhookPayload = serde_json::from_str(r#"{"avatar": null}"#).unwrap();
+    assert_eq!(cleared.avatar, Patch::Null);
+    assert_eq!(serde_json::to_value(cleared).unwrap(), serde_json::json!({"avatar": null}));
 
     let token: ModifyWebhookWithTokenPayload =
         serde_json::from_str(r#"{"name": "Renamed"}"#).unwrap();
     assert_eq!(token.name.as_deref(), Some("Renamed"));
-    assert!(token.avatar.is_none());
+    assert!(token.avatar.is_unchanged());
 }
 
 /// Tests the edit webhook message body.
@@ -179,9 +188,9 @@ fn edit_webhook_message_request_matches_documented_fields() {
     )
     .unwrap();
 
-    assert_eq!(request.content.as_deref(), Some("updated"));
-    assert_eq!(request.flags.unwrap().bits(), 4);
-    assert!(request.allowed_mentions.is_none());
+    assert_eq!(request.content.get().map(|content| &**content), Some("updated"));
+    assert_eq!(request.flags.get().unwrap().bits(), 4);
+    assert!(request.allowed_mentions.is_unchanged());
 
     let value = serde_json::to_value(&request).unwrap();
     assert_eq!(value["content"], "updated");
@@ -219,7 +228,7 @@ fn emoji_requests_round_trip_fields() {
 
     let modify = ModifyGuildEmojiPayload {
         name: Some(Cow::Owned("LOL".to_string())),
-        roles: None,
+        roles: Patch::Unchanged,
     };
     let value = serde_json::to_value(&modify).unwrap();
     assert_eq!(value["name"], "LOL");
@@ -229,11 +238,14 @@ fn emoji_requests_round_trip_fields() {
 
     let modify_roles = ModifyGuildEmojiPayload {
         name: None,
-        roles: Some(Cow::Owned(vec![])),
+        roles: Patch::Set(Cow::Owned(vec![])),
     };
     assert_eq!(serde_json::to_value(&modify_roles).unwrap(), json!({"roles": []}));
 
-    let empty = ModifyGuildEmojiPayload { name: None, roles: None };
+    let cleared_roles = ModifyGuildEmojiPayload { name: None, roles: Patch::Null };
+    assert_eq!(serde_json::to_value(&cleared_roles).unwrap(), json!({"roles": null}));
+
+    let empty = ModifyGuildEmojiPayload { name: None, roles: Patch::Unchanged };
     assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
 
     let create_app = CreateApplicationEmojiPayload {
@@ -429,6 +441,10 @@ fn modify_guild_sticker_request_matches_documented_fields() {
 
     assert_eq!(request.name.as_deref(), Some("Wave"));
     assert_eq!(request.tags.as_deref(), Some("wumpus, wave"));
+    assert_eq!(
+        request.description.get().map(|description| &**description),
+        Some("Wumpus waves hello")
+    );
 
     assert_eq!(
         serde_json::to_value(&request).unwrap(),
@@ -441,11 +457,20 @@ fn modify_guild_sticker_request_matches_documented_fields() {
     assert_eq!(
         serde_json::to_value(ModifyGuildStickerPayload {
             name: None,
-            description: None,
+            description: Patch::Unchanged,
             tags: None,
         })
         .unwrap(),
         serde_json::json!({})
+    );
+    assert_eq!(
+        serde_json::to_value(ModifyGuildStickerPayload {
+            name: None,
+            description: Patch::Null,
+            tags: None,
+        })
+        .unwrap(),
+        serde_json::json!({"description": null})
     );
 }
 
@@ -458,17 +483,20 @@ fn modify_current_user_request_matches_documented_fields() {
     .unwrap();
 
     assert_eq!(request.username.as_deref(), Some("new-name"));
-    assert_eq!(request.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
-    assert!(request.banner.is_none());
+    assert_eq!(
+        request.avatar.get().map(|avatar| &**avatar),
+        Some("data:image/png;base64,BASE64")
+    );
+    assert_eq!(request.banner, Patch::Null);
 
     let value = serde_json::to_value(&request).unwrap();
     assert_eq!(value["username"], "new-name");
-    assert!(value.get("banner").is_none());
+    assert_eq!(value["banner"], serde_json::Value::Null);
     assert_eq!(
         serde_json::to_value(ModifyCurrentUserPayload {
             username: None,
-            avatar: None,
-            banner: None,
+            avatar: Patch::Unchanged,
+            banner: Patch::Unchanged,
         })
         .unwrap(),
         serde_json::json!({})

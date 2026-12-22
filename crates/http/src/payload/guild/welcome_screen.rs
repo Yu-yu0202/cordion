@@ -14,13 +14,14 @@ use std::borrow::Cow;
 use cordion_model::guild::WelcomeScreenChannel;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `PATCH /guilds/{guild.id}/welcome-screen`.
 ///
-/// Discord documents every parameter of this endpoint as optional and nullable,
-/// so every field is omitted during serialization when `None` and an omitted
-/// field leaves the welcome screen unchanged. Because omission means "leave
-/// unchanged", the fields Discord documents as nullable cannot be cleared by
-/// sending `null` through this type.
+/// Discord documents every parameter of this endpoint as optional and nullable.
+/// Each field is a [`Patch`]: `Patch::Unchanged` omits the key and leaves the
+/// welcome screen unchanged, `Patch::Null` sends `null`, and `Patch::Set` sets
+/// the value.
 ///
 /// See [Discord's modify guild welcome screen endpoint][endpoint] for details.
 ///
@@ -29,16 +30,16 @@ use serde::Serialize;
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildWelcomeScreenPayload<'a> {
     /// Whether the welcome screen is enabled.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub enabled: Patch<bool>,
 
     /// The channels linked in the welcome screen and their display options.
     ///
     /// Discord allows at most five entries.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub welcome_channels: Option<Cow<'a, [WelcomeScreenChannel]>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub welcome_channels: Patch<Cow<'a, [WelcomeScreenChannel]>>,
 
     /// The server description to show in the welcome screen.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description: Patch<Cow<'a, str>>,
 }

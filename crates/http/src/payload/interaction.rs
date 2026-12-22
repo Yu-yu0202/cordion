@@ -23,6 +23,7 @@ use cordion_model::component::Component;
 use cordion_model::message::{Embed, MessageFlags};
 use serde::Serialize;
 
+use crate::patch::Patch;
 use crate::payload::message::attachment::AttachmentRequest;
 use crate::payload::message::mentions::AllowedMentions;
 use crate::payload::message::poll::PollCreatePayload;
@@ -104,8 +105,8 @@ pub struct CreateFollowupMessagePayload<'a> {
 ///
 /// Edits a followup message. Discord documents this endpoint as behaving like
 /// [Edit Webhook Message](crate::payload::webhook::EditWebhookMessagePayload), so the same message fields are
-/// accepted. All fields are optional and are omitted during serialization when
-/// `None`.
+/// accepted. Each field is a [`Patch`]: `Patch::Unchanged` omits the key,
+/// `Patch::Null` writes `null`, and `Patch::Set` writes a value.
 ///
 /// See [Discord's edit followup message endpoint][endpoint] for details.
 ///
@@ -114,35 +115,35 @@ pub struct CreateFollowupMessagePayload<'a> {
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct EditFollowupMessagePayload<'a> {
     /// The new message contents, up to 2000 characters.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub content: Patch<Cow<'a, str>>,
 
     /// Embedded rich content, up to ten embeds.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub embeds: Option<Cow<'a, [Embed]>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub embeds: Patch<Cow<'a, [Embed]>>,
 
     /// Message flags combined as a bitfield.
     ///
     /// Discord only accepts [`MessageFlags::SUPPRESS_EMBEDS`] and
     /// [`MessageFlags::IS_COMPONENTS_V2`] here, and
     /// [`MessageFlags::IS_COMPONENTS_V2`] can only be set.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub flags: Option<MessageFlags>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub flags: Patch<MessageFlags>,
 
     /// Mention restrictions for the message.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allowed_mentions: Option<Cow<'a, AllowedMentions<'a>>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub allowed_mentions: Patch<Cow<'a, AllowedMentions<'a>>>,
 
     /// The components to include with the message.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub components: Option<Cow<'a, [Component]>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub components: Patch<Cow<'a, [Component]>>,
 
     /// The attachments to keep on the message after the edit, with their
     /// metadata.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Cow<'a, [AttachmentRequest<'a>]>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub attachments: Patch<Cow<'a, [AttachmentRequest<'a>]>>,
 
     /// The poll to attach to the message.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub poll: Option<PollCreatePayload<'a>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub poll: Patch<PollCreatePayload<'a>>,
 }

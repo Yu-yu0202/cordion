@@ -20,6 +20,7 @@ use cordion_model::message::{
 use cordion_model::sticker::StickerId;
 use serde_json::{Value, json};
 
+use crate::patch::Patch;
 use crate::payload::interaction::callback::{InteractionCallbackData, InteractionResponse};
 use crate::payload::interaction::{CreateFollowupMessagePayload, EditFollowupMessagePayload};
 use crate::payload::message::attachment::{AttachmentRequest, AttachmentRequestId};
@@ -269,7 +270,8 @@ fn create_message_request_serializes_empty_body() {
     assert_eq!(serde_json::to_value(&request).unwrap(), json!({}));
 }
 
-/// Tests that the edit message request serializes its nullable fields as `null`.
+/// Tests that the edit message request distinguishes explicit `null`, values,
+/// and empty lists.
 #[test]
 fn edit_message_request_round_trips() {
     let payload = json!({
@@ -283,16 +285,16 @@ fn edit_message_request_round_trips() {
 
     let request: EditMessagePayload = serde_json::from_value(payload.clone()).unwrap();
 
-    assert_eq!(request.content, None);
-    assert_eq!(request.embeds.as_deref(), Some([].as_slice()));
-    assert_eq!(request.flags, Some(MessageFlags::SUPPRESS_EMBEDS));
+    assert_eq!(request.content, Patch::Null);
+    assert!(request.embeds.get().unwrap().is_empty());
+    assert_eq!(request.flags, Patch::Set(MessageFlags::SUPPRESS_EMBEDS));
 
-    let allowed_mentions = request.allowed_mentions.as_ref().unwrap();
+    let allowed_mentions = request.allowed_mentions.get().unwrap();
     assert_eq!(allowed_mentions.parse.as_deref(), Some([].as_slice()));
 
-    assert_eq!(request.components.as_deref(), Some([].as_slice()));
+    assert!(request.components.get().unwrap().is_empty());
 
-    let attachments = request.attachments.as_ref().unwrap();
+    let attachments = request.attachments.get().unwrap();
     assert_eq!(attachments.len(), 1);
     assert_eq!(
         attachments[0].id,
@@ -303,23 +305,18 @@ fn edit_message_request_round_trips() {
     assert_eq!(serde_json::to_value(&request).unwrap(), payload);
 }
 
-/// Tests that an edit message request without fields sends `null` for every
-/// field.
+/// Tests that an edit message request without fields omits every key.
 #[test]
-fn edit_message_request_serializes_nullable_defaults() {
+fn edit_message_request_omits_unchanged_fields() {
     let request: EditMessagePayload = serde_json::from_value(json!({})).unwrap();
 
-    assert_eq!(
-        serde_json::to_value(&request).unwrap(),
-        json!({
-            "content": null,
-            "embeds": null,
-            "flags": null,
-            "allowed_mentions": null,
-            "components": null,
-            "attachments": null
-        })
-    );
+    assert!(request.content.is_unchanged());
+    assert!(request.embeds.is_unchanged());
+    assert!(request.flags.is_unchanged());
+    assert!(request.allowed_mentions.is_unchanged());
+    assert!(request.components.is_unchanged());
+    assert!(request.attachments.is_unchanged());
+    assert_eq!(serde_json::to_value(&request).unwrap(), json!({}));
 }
 
 /// Tests the bulk delete message request body.
@@ -523,8 +520,8 @@ fn interaction_followup_requests_match_documented_fields() {
 
     let edit: EditFollowupMessagePayload =
         serde_json::from_str(r#"{"content": "edited", "components": []}"#).unwrap();
-    assert_eq!(edit.content.as_deref(), Some("edited"));
-    assert!(edit.flags.is_none());
+    assert_eq!(edit.content.get().map(|content| &**content), Some("edited"));
+    assert!(edit.flags.is_unchanged());
     assert_eq!(
         serde_json::to_value(&edit).unwrap(),
         serde_json::json!({"content": "edited", "components": []})

@@ -12,6 +12,7 @@
 
 use std::borrow::Cow;
 
+use cordion_http::patch::Patch;
 use cordion_http::payload::channel::{
     EditChannelPermissionsPayload, FollowChannelPayload, VoiceStatusPayload,
 };
@@ -26,9 +27,15 @@ use serde_json::json;
 #[test]
 fn channel_payloads_match_wire_format() -> serde_json::Result<()> {
     let status = String::from("live now");
-    let active = VoiceStatusPayload { status: Some(Cow::Borrowed(&status)) };
+    let active = VoiceStatusPayload {
+        status: Patch::Set(Cow::Borrowed(status.as_str())),
+    };
     assert_eq!(serde_json::to_value(active)?, json!({"status": "live now"}));
     assert_eq!(serde_json::to_value(VoiceStatusPayload::default())?, json!({"status": null}));
+    assert_eq!(
+        serde_json::to_value(VoiceStatusPayload { status: Patch::Unchanged })?,
+        json!({})
+    );
 
     let follow = FollowChannelPayload {
         webhook_channel_id: ChannelId::new(41_771_983_429_993_001),

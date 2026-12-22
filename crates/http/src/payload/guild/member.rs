@@ -17,6 +17,8 @@ use cordion_model::guild::GuildMemberFlags;
 use cordion_model::role::RoleId;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `PUT /guilds/{guild.id}/members/{user.id}`.
 ///
 /// All fields except [`access_token`](Self::access_token) are optional and are
@@ -49,70 +51,74 @@ pub struct AddGuildMemberPayload<'a> {
 
 /// The body of `PATCH /guilds/{guild.id}/members/{user.id}`.
 ///
-/// Discord documents every field as optional and nullable. Omitted fields
-/// leave the member unchanged, but a field that Discord defines as cleared by
-/// `null` cannot express that here; use
-/// [`communication_disabled_until`](Self::communication_disabled_until) with a
-/// timestamp in the past to remove a timeout. See [Discord's modify guild member
-/// endpoint][endpoint] for details.
+/// Discord documents every field as optional and nullable. Each field is a
+/// [`Patch`]: `Patch::Unchanged` omits the key and leaves the member unchanged,
+/// `Patch::Null` clears or resets it, and `Patch::Set` sets it. See [Discord's
+/// modify guild member endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-member
 #[derive(Clone, PartialEq, Eq, Serialize, Debug)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildMemberPayload<'a> {
     /// The member's nickname.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nick: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub nick: Patch<Cow<'a, str>>,
 
     /// The role IDs to assign to the member.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub roles: Option<Cow<'a, [RoleId]>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub roles: Patch<Cow<'a, [RoleId]>>,
 
     /// Whether the member is muted in voice channels.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mute: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub mute: Patch<bool>,
 
     /// Whether the member is deafened in voice channels.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub deaf: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub deaf: Patch<bool>,
 
     /// The ID of the channel to move the member to.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub channel_id: Option<ChannelId>,
+    ///
+    /// When set to `null`, this disconnects the member from voice.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub channel_id: Patch<ChannelId>,
 
     /// When the member's timeout expires.
+    ///
+    /// `Patch::Null` removes the timeout.
     #[serde(
         default,
-        skip_serializing_if = "Option::is_none",
-        with = "cordion_model::timestamp::option"
+        skip_serializing_if = "Patch::is_unchanged",
+        with = "crate::patch::timestamp"
     )]
-    pub communication_disabled_until: Option<SystemTime>,
+    pub communication_disabled_until: Patch<SystemTime>,
 
     /// The member's guild member flags.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub flags: Option<GuildMemberFlags>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub flags: Patch<GuildMemberFlags>,
 }
 
 /// The body of `PATCH /guilds/{guild.id}/members/@me`.
 ///
-/// All fields are optional and are omitted during serialization when `None`.
-/// See [Discord's modify current member endpoint][endpoint] for details.
+/// Nullable fields use [`Patch`]: `Patch::Unchanged` omits the key and leaves
+/// the current value, `Patch::Null` clears it, and `Patch::Set` sets it.
+/// [`bio`](Self::bio) is omitted during serialization when `None`. See
+/// [Discord's modify current member endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-current-member
 #[derive(Clone, PartialEq, Eq, Serialize, Debug)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyCurrentMemberPayload<'a> {
     /// The member's nickname in the guild.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nick: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub nick: Patch<Cow<'a, str>>,
 
     /// The member's guild banner hash.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub banner: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub banner: Patch<Cow<'a, str>>,
 
     /// The member's guild avatar hash.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub avatar: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub avatar: Patch<Cow<'a, str>>,
 
     /// The member's guild bio.
     #[serde(default, skip_serializing_if = "Option::is_none")]

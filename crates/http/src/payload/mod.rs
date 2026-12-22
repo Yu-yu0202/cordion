@@ -38,24 +38,31 @@
 //! need the payload to outlive the original borrow. Borrowing avoids copying
 //! that input before serialization; JSON encoding still produces output bytes.
 //!
-//! Depending on the field, `None` either omits the key or writes it as `null`.
-//! An empty collection writes `[]` or `{}` when explicitly supplied. These
-//! representations can have different effects, such as preserving a value,
-//! clearing it, or replacing a list. Check the field documentation before
-//! building an update payload.
+//! Depending on the field, `None` omits the key. Fields using
+//! [`Patch`](crate::patch::Patch) additionally distinguish an explicit `null`
+//! from an omitted key: `Patch::Unchanged` omits the key, `Patch::Null` writes
+//! `null`, and `Patch::Set` writes a value. An empty collection writes `[]` or
+//! `{}` when explicitly supplied. These representations can have different
+//! effects, such as preserving a value, clearing it, or replacing a list. Check
+//! the field documentation before building an update payload.
 //!
 //! ```
+//! use cordion_http::patch::Patch;
 //! use cordion_http::payload::{channel::VoiceStatusPayload, webhook::EditWebhookMessagePayload};
 //! use serde_json::{json, to_value};
 //!
 //! # fn main() -> serde_json::Result<()> {
 //! let text = String::from("The event has started");
 //! let edit = EditWebhookMessagePayload {
-//!     content: Some(text.as_str().into()),
+//!     content: Patch::Set(text.as_str().into()),
 //!     ..EditWebhookMessagePayload::default()
 //! };
 //! assert_eq!(to_value(edit)?, json!({"content": "The event has started"}));
 //! assert_eq!(to_value(VoiceStatusPayload::default())?, json!({"status": null}));
+//! assert_eq!(
+//!     to_value(VoiceStatusPayload { status: Patch::Unchanged })?,
+//!     json!({})
+//! );
 //! # Ok(())
 //! # }
 //! ```

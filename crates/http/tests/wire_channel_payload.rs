@@ -11,6 +11,7 @@
 
 use std::borrow::Cow;
 
+use cordion_http::patch::Patch;
 use cordion_http::payload::channel::modify::{
     CreateGuildChannelPayload, ModifyGroupDmChannelPayload, ModifyGuildChannelPayload,
     ModifyThreadChannelPayload,
@@ -166,22 +167,22 @@ fn modify_guild_channel_distinguishes_null_omission_and_empty_lists() -> serde_j
     let payload = ModifyGuildChannelPayload {
         name: Some(Cow::Borrowed("renamed")),
         kind: None,
-        position: None,
-        topic: Some(Cow::Borrowed("new topic")),
-        nsfw: Some(false),
-        rate_limit_per_user: None,
-        bitrate: Some(64_000),
-        user_limit: None,
-        permission_overwrites: Some(Cow::Borrowed(&overwrites)),
-        parent_id: None,
-        rtc_region: None,
-        video_quality_mode: None,
-        default_auto_archive_duration: None,
+        position: Patch::Null,
+        topic: Patch::Set(Cow::Borrowed("new topic")),
+        nsfw: Patch::Set(false),
+        rate_limit_per_user: Patch::Null,
+        bitrate: Patch::Set(64_000),
+        user_limit: Patch::Null,
+        permission_overwrites: Patch::Set(Cow::Borrowed(&overwrites)),
+        parent_id: Patch::Null,
+        rtc_region: Patch::Null,
+        video_quality_mode: Patch::Null,
+        default_auto_archive_duration: Patch::Null,
         flags: Some(ChannelFlags::PINNED),
         available_tags: Some(Cow::Borrowed(&[])),
-        default_reaction_emoji: None,
+        default_reaction_emoji: Patch::Null,
         default_thread_rate_limit_per_user: None,
-        default_sort_order: None,
+        default_sort_order: Patch::Null,
         default_forum_layout: Some(ForumLayout::LIST_VIEW),
     };
 
@@ -209,6 +210,29 @@ fn modify_guild_channel_distinguishes_null_omission_and_empty_lists() -> serde_j
             "default_forum_layout": 1,
         })
     );
+
+    let minimal = ModifyGuildChannelPayload {
+        name: None,
+        kind: None,
+        position: Patch::Unchanged,
+        topic: Patch::Unchanged,
+        nsfw: Patch::Unchanged,
+        rate_limit_per_user: Patch::Unchanged,
+        bitrate: Patch::Unchanged,
+        user_limit: Patch::Unchanged,
+        permission_overwrites: Patch::Unchanged,
+        parent_id: Patch::Unchanged,
+        rtc_region: Patch::Unchanged,
+        video_quality_mode: Patch::Unchanged,
+        default_auto_archive_duration: Patch::Unchanged,
+        flags: None,
+        available_tags: None,
+        default_reaction_emoji: Patch::Unchanged,
+        default_thread_rate_limit_per_user: None,
+        default_sort_order: Patch::Unchanged,
+        default_forum_layout: None,
+    };
+    assert_eq!(serde_json::to_value(minimal)?, json!({}));
     Ok(())
 }
 
@@ -233,7 +257,7 @@ fn modify_thread_serializes_slowmode_clear_and_tags() -> serde_json::Result<()> 
         auto_archive_duration: Some(1440),
         locked: Some(false),
         invitable: Some(true),
-        rate_limit_per_user: None,
+        rate_limit_per_user: Patch::Null,
         flags: Some(ChannelFlags::PINNED),
         applied_tags: Some(Cow::Borrowed(&tags)),
     };
@@ -257,12 +281,10 @@ fn modify_thread_serializes_slowmode_clear_and_tags() -> serde_json::Result<()> 
         invitable: None,
         flags: None,
         applied_tags: None,
+        rate_limit_per_user: Patch::Unchanged,
         ..payload
     };
-    assert_eq!(
-        serde_json::to_value(minimal)?,
-        json!({"name": "thread", "rate_limit_per_user": null})
-    );
+    assert_eq!(serde_json::to_value(minimal)?, json!({"name": "thread"}));
     Ok(())
 }
 

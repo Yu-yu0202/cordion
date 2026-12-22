@@ -14,6 +14,8 @@ use std::borrow::Cow;
 use cordion_model::role::RoleId;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /guilds/{guild.id}/emojis`.
 ///
 /// [`name`](Self::name) and [`image`](Self::image) are required by Discord.
@@ -50,11 +52,10 @@ pub struct CreateGuildEmojiPayload<'a> {
 
 /// The body of `PATCH /guilds/{guild.id}/emojis/{emoji.id}`.
 ///
-/// Discord documents every parameter of this endpoint as optional, so every
-/// field is omitted during serialization when `None` and an omitted field
-/// leaves the emoji unchanged. Because omission means "leave unchanged", the
-/// nullable [`roles`](Self::roles) cannot be cleared by sending `null` through
-/// this type.
+/// Discord documents every parameter of this endpoint as optional.
+/// [`name`](Self::name) is omitted during serialization when `None`, while
+/// [`roles`](Self::roles) is a [`Patch`]: `Patch::Unchanged` omits it,
+/// `Patch::Null` sends `null`, and `Patch::Set` sets it.
 ///
 /// See [Discord's modify guild emoji endpoint][endpoint] for details.
 ///
@@ -67,8 +68,8 @@ pub struct ModifyGuildEmojiPayload<'a> {
     pub name: Option<Cow<'a, str>>,
 
     /// The role IDs allowed to use this emoji.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub roles: Option<Cow<'a, [RoleId]>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub roles: Patch<Cow<'a, [RoleId]>>,
 }
 
 /// The body of `POST /applications/{application.id}/emojis`.

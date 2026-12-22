@@ -25,6 +25,7 @@ use cordion_model::role::RoleColors;
 use serde_json::{Value, json};
 
 use super::{EVERYONE_ROLE, request_channel_id, request_timestamp};
+use crate::patch::Patch;
 use crate::payload::guild::ban::{BulkGuildBanPayload, CreateGuildBanPayload};
 use crate::payload::guild::incidents_data::ModifyGuildIncidentActionsPayload;
 use crate::payload::guild::member::{
@@ -104,22 +105,24 @@ fn guild_requests_match_documented_fields() {
     assert_eq!(add_member.mute, Some(false));
 
     let modify_member = ModifyGuildMemberPayload {
-        nick: None,
-        roles: None,
-        mute: None,
-        deaf: None,
-        channel_id: Some(Id::<Channel>::new(96_008_815_106_887_111)),
-        communication_disabled_until: Some(UNIX_EPOCH + Duration::from_secs(1_693_579_682)),
-        flags: None,
+        nick: Patch::Unchanged,
+        roles: Patch::Unchanged,
+        mute: Patch::Unchanged,
+        deaf: Patch::Unchanged,
+        channel_id: Patch::Set(Id::<Channel>::new(96_008_815_106_887_111)),
+        communication_disabled_until: Patch::Set(UNIX_EPOCH + Duration::from_secs(1_693_579_682)),
+        flags: Patch::Unchanged,
     };
     let value = serde_json::to_value(&modify_member).unwrap();
     assert_eq!(value["channel_id"], "96008815106887111");
     assert_eq!(value["communication_disabled_until"], "2023-09-01T14:48:02+00:00");
+    assert!(value.get("nick").is_none());
+    assert!(value.get("flags").is_none());
 
     let modify_current = ModifyCurrentMemberPayload {
-        nick: Some(Cow::Owned("Nelly".to_string())),
-        banner: None,
-        avatar: None,
+        nick: Patch::Set(Cow::Owned("Nelly".to_string())),
+        banner: Patch::Unchanged,
+        avatar: Patch::Unchanged,
         bio: Some(Cow::Owned("Bot developer".to_string())),
     };
     let value = serde_json::to_value(&modify_current).unwrap();
@@ -131,9 +134,9 @@ fn guild_requests_match_documented_fields() {
         r#"{"id": "96008815106887111", "position": 3, "lock_permissions": true}"#,
     )
     .unwrap();
-    assert_eq!(position.position, Some(3));
-    assert!(position.lock_permissions.unwrap());
-    assert!(position.parent_id.is_none());
+    assert_eq!(position.position, Patch::Set(3));
+    assert_eq!(position.lock_permissions, Patch::Set(true));
+    assert_eq!(position.parent_id, Patch::Unchanged);
 
     let threads: ListGuildThreadsResponse = serde_json::from_str(
         r#"{
@@ -158,25 +161,27 @@ fn guild_requests_match_documented_fields() {
 fn modify_guild_request_round_trips_every_field() {
     let request = ModifyGuildPayload {
         name: Some(Cow::Owned("Cordion Testers".to_string())),
-        region: Some(Cow::Owned("us-west".to_string())),
-        verification_level: Some(VerificationLevel::HIGH),
-        default_message_notifications: Some(DefaultMessageNotificationLevel::ONLY_MENTIONS),
-        explicit_content_filter: Some(ExplicitContentFilterLevel::ALL_MEMBERS),
-        afk_channel_id: Some(request_channel_id(96_008_815_106_887_111)),
+        region: Patch::Set(Cow::Owned("us-west".to_string())),
+        verification_level: Patch::Set(VerificationLevel::HIGH),
+        default_message_notifications: Patch::Set(DefaultMessageNotificationLevel::ONLY_MENTIONS),
+        explicit_content_filter: Patch::Set(ExplicitContentFilterLevel::ALL_MEMBERS),
+        afk_channel_id: Patch::Set(request_channel_id(96_008_815_106_887_111)),
         afk_timeout: Some(300),
-        icon: Some(Cow::Owned("data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string())),
-        splash: Some(Cow::Owned("data:image/png;base64,c3BsYXNo".to_string())),
-        discovery_splash: Some(Cow::Owned("data:image/png;base64,ZGlzY292ZXJ5".to_string())),
-        banner: Some(Cow::Owned("data:image/png;base64,YmFubmVy".to_string())),
-        system_channel_id: Some(request_channel_id(96_008_815_106_887_112)),
+        icon: Patch::Set(Cow::Owned("data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string())),
+        splash: Patch::Set(Cow::Owned("data:image/png;base64,c3BsYXNo".to_string())),
+        discovery_splash: Patch::Set(Cow::Owned("data:image/png;base64,ZGlzY292ZXJ5".to_string())),
+        banner: Patch::Set(Cow::Owned("data:image/png;base64,YmFubmVy".to_string())),
+        system_channel_id: Patch::Set(request_channel_id(96_008_815_106_887_112)),
         system_channel_flags: Some(SystemChannelFlags::SUPPRESS_JOIN_NOTIFICATIONS),
-        rules_channel_id: Some(request_channel_id(96_008_815_106_887_113)),
-        public_updates_channel_id: Some(request_channel_id(96_008_815_106_887_114)),
-        preferred_locale: Some(Cow::Owned("en-US".to_string())),
+        rules_channel_id: Patch::Set(request_channel_id(96_008_815_106_887_113)),
+        public_updates_channel_id: Patch::Set(request_channel_id(96_008_815_106_887_114)),
+        preferred_locale: Patch::Set(Cow::Owned("en-US".to_string())),
         features: Some(Cow::Owned(vec![GuildFeature::ANIMATED_ICON])),
-        description: Some(Cow::Owned("The official place to report Cordion bugs!".to_string())),
+        description: Patch::Set(Cow::Owned(
+            "The official place to report Cordion bugs!".to_string(),
+        )),
         premium_progress_bar_enabled: Some(true),
-        safety_alerts_channel_id: Some(request_channel_id(96_008_815_106_887_115)),
+        safety_alerts_channel_id: Patch::Set(request_channel_id(96_008_815_106_887_115)),
     };
 
     let value = serde_json::to_value(&request).unwrap();
@@ -210,31 +215,41 @@ fn modify_guild_request_round_trips_every_field() {
 fn modify_guild_request_omits_absent_fields() {
     let request = ModifyGuildPayload {
         name: None,
-        region: None,
-        verification_level: None,
-        default_message_notifications: None,
-        explicit_content_filter: None,
-        afk_channel_id: None,
+        region: Patch::Unchanged,
+        verification_level: Patch::Unchanged,
+        default_message_notifications: Patch::Unchanged,
+        explicit_content_filter: Patch::Unchanged,
+        afk_channel_id: Patch::Unchanged,
         afk_timeout: None,
-        icon: None,
-        splash: None,
-        discovery_splash: None,
-        banner: None,
-        system_channel_id: None,
+        icon: Patch::Unchanged,
+        splash: Patch::Unchanged,
+        discovery_splash: Patch::Unchanged,
+        banner: Patch::Unchanged,
+        system_channel_id: Patch::Unchanged,
         system_channel_flags: None,
-        rules_channel_id: None,
-        public_updates_channel_id: None,
-        preferred_locale: None,
+        rules_channel_id: Patch::Unchanged,
+        public_updates_channel_id: Patch::Unchanged,
+        preferred_locale: Patch::Unchanged,
         features: None,
-        description: None,
+        description: Patch::Unchanged,
         premium_progress_bar_enabled: None,
-        safety_alerts_channel_id: None,
+        safety_alerts_channel_id: Patch::Unchanged,
     };
 
     assert_eq!(serde_json::to_value(&request).unwrap(), json!({}));
 
     let decoded: ModifyGuildPayload = serde_json::from_str("{}").unwrap();
     assert_eq!(decoded, request);
+
+    let cleared = ModifyGuildPayload {
+        region: Patch::Null,
+        description: Patch::Null,
+        ..request
+    };
+    assert_eq!(
+        serde_json::to_value(cleared).unwrap(),
+        json!({"region": null, "description": null})
+    );
 }
 
 /// Tests that `CreateGuildRolePayload` and `ModifyGuildRolePayload` round-trip
@@ -285,18 +300,18 @@ fn guild_role_requests_round_trip_documented_fields() {
     assert_eq!(serde_json::from_str::<CreateGuildRolePayload>("{}").unwrap(), empty);
 
     let modify = ModifyGuildRolePayload {
-        name: Some(Cow::Owned("renamed".to_string())),
-        permissions: Some(Permission::MANAGE_GUILD),
-        color: None,
-        colors: Some(RoleColors {
+        name: Patch::Set(Cow::Owned("renamed".to_string())),
+        permissions: Patch::Set(Permission::MANAGE_GUILD),
+        color: Patch::Unchanged,
+        colors: Patch::Set(RoleColors {
             primary_color: 0x010_203,
             secondary_color: None,
             tertiary_color: None,
         }),
-        hoist: Some(false),
-        icon: None,
-        unicode_emoji: None,
-        mentionable: Some(false),
+        hoist: Patch::Set(false),
+        icon: Patch::Unchanged,
+        unicode_emoji: Patch::Unchanged,
+        mentionable: Patch::Set(false),
     };
 
     let value = serde_json::to_value(&modify).unwrap();
@@ -339,15 +354,21 @@ fn modify_guild_widget_request_round_trips_settings() {
     let request: ModifyGuildWidgetPayload =
         serde_json::from_str(r#"{"enabled": true, "channel_id": "41771983429993937"}"#).unwrap();
     assert_eq!(request.enabled, Some(true));
-    assert_eq!(request.channel_id, Some(request_channel_id(41_771_983_429_993_937)));
+    assert_eq!(request.channel_id, Patch::Set(request_channel_id(41_771_983_429_993_937)));
     assert_eq!(
         serde_json::to_value(request).unwrap(),
         json!({"enabled": true, "channel_id": "41771983429993937"})
     );
 
-    let empty = ModifyGuildWidgetPayload { enabled: None, channel_id: None };
+    let empty = ModifyGuildWidgetPayload {
+        enabled: None,
+        channel_id: Patch::Unchanged,
+    };
     assert_eq!(serde_json::to_value(empty).unwrap(), json!({}));
     assert_eq!(serde_json::from_str::<ModifyGuildWidgetPayload>("{}").unwrap(), empty);
+
+    let cleared = ModifyGuildWidgetPayload { enabled: None, channel_id: Patch::Null };
+    assert_eq!(serde_json::to_value(cleared).unwrap(), json!({"channel_id": null}));
 }
 
 /// Tests that `ModifyGuildWelcomeScreenPayload` round-trips the documented
@@ -370,14 +391,14 @@ fn modify_guild_welcome_screen_request_round_trips_fields() {
     )
     .unwrap();
 
-    assert_eq!(request.enabled, Some(true));
-    let channels = request.welcome_channels.as_ref().unwrap();
+    assert_eq!(request.enabled, Patch::Set(true));
+    let channels = request.welcome_channels.get().unwrap();
     assert_eq!(channels.len(), 1);
     assert_eq!(channels[0].description, "Follow for official Discord API updates");
     assert!(channels[0].emoji_id.is_none());
     assert_eq!(channels[0].emoji_name.as_deref(), Some("📡"));
     assert_eq!(
-        request.description.as_deref(),
+        request.description.get().map(|description| &**description),
         Some("Discord Developers is a place to learn about Discord's API")
     );
 
@@ -391,9 +412,9 @@ fn modify_guild_welcome_screen_request_round_trips_fields() {
     );
 
     let empty = ModifyGuildWelcomeScreenPayload {
-        enabled: None,
-        welcome_channels: None,
-        description: None,
+        enabled: Patch::Unchanged,
+        welcome_channels: Patch::Unchanged,
+        description: Patch::Unchanged,
     };
     assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
     assert_eq!(serde_json::from_str::<ModifyGuildWelcomeScreenPayload>("{}").unwrap(), empty);
@@ -463,13 +484,13 @@ fn modify_guild_onboarding_request_round_trips_fields() {
     assert_eq!(serde_json::from_str::<ModifyGuildOnboardingPayload>("{}").unwrap(), empty);
 }
 
-/// Tests that `ModifyGuildIncidentActionsPayload` always serializes both
-/// nullable timestamps, emits `null` for `None`, and decodes absent fields.
+/// Tests that `ModifyGuildIncidentActionsPayload` distinguishes omitted fields,
+/// explicit `null`, and timestamps.
 #[test]
-fn modify_guild_incident_actions_request_serializes_null_for_none() {
+fn modify_guild_incident_actions_request_distinguishes_unchanged_and_null() {
     let request = ModifyGuildIncidentActionsPayload {
-        invites_disabled_until: Some(request_timestamp(1_693_579_682, 222_000_000)),
-        dms_disabled_until: None,
+        invites_disabled_until: Patch::Set(request_timestamp(1_693_579_682, 222_000_000)),
+        dms_disabled_until: Patch::Null,
     };
 
     let value = serde_json::to_value(request).unwrap();
@@ -480,16 +501,13 @@ fn modify_guild_incident_actions_request_serializes_null_for_none() {
     assert_eq!(decoded, request);
 
     let empty: ModifyGuildIncidentActionsPayload = serde_json::from_str("{}").unwrap();
-    assert_eq!(empty.invites_disabled_until, None);
-    assert_eq!(empty.dms_disabled_until, None);
-    assert_eq!(
-        serde_json::to_value(empty).unwrap(),
-        json!({"invites_disabled_until": null, "dms_disabled_until": null})
-    );
+    assert_eq!(empty.invites_disabled_until, Patch::Unchanged);
+    assert_eq!(empty.dms_disabled_until, Patch::Unchanged);
+    assert_eq!(serde_json::to_value(empty).unwrap(), json!({}));
 
     let disabled = ModifyGuildIncidentActionsPayload {
-        invites_disabled_until: None,
-        dms_disabled_until: None,
+        invites_disabled_until: Patch::Null,
+        dms_disabled_until: Patch::Null,
     };
     assert_eq!(
         serde_json::to_value(disabled).unwrap(),
@@ -528,14 +546,20 @@ fn guild_template_requests_round_trip_fields() {
 
     let modify = ModifyGuildTemplatePayload {
         name: Some(Cow::Owned("Renamed".to_string())),
-        description: None,
+        description: Patch::Unchanged,
     };
     assert_eq!(serde_json::to_value(&modify).unwrap(), json!({"name": "Renamed"}));
     let decoded: ModifyGuildTemplatePayload =
         serde_json::from_value(serde_json::to_value(&modify).unwrap()).unwrap();
     assert_eq!(decoded, modify);
 
-    let empty = ModifyGuildTemplatePayload { name: None, description: None };
+    let cleared = ModifyGuildTemplatePayload { name: None, description: Patch::Null };
+    assert_eq!(serde_json::to_value(&cleared).unwrap(), json!({"description": null}));
+
+    let empty = ModifyGuildTemplatePayload {
+        name: None,
+        description: Patch::Unchanged,
+    };
     assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
     assert_eq!(serde_json::from_str::<ModifyGuildTemplatePayload>("{}").unwrap(), empty);
 }
@@ -607,19 +631,19 @@ fn create_guild_scheduled_event_request_round_trips_every_field() {
 #[test]
 fn modify_guild_scheduled_event_request_round_trips_every_field() {
     let request = ModifyGuildScheduledEventPayload {
-        channel_id: Some(request_channel_id(96_008_815_106_887_111)),
-        entity_metadata: Some(Cow::Owned(GuildScheduledEventEntityMetadata {
+        channel_id: Patch::Set(request_channel_id(96_008_815_106_887_111)),
+        entity_metadata: Patch::Set(Cow::Owned(GuildScheduledEventEntityMetadata {
             location: Some("Discord Developers".to_string()),
         })),
         name: Some(Cow::Owned("Renamed".to_string())),
         privacy_level: Some(GuildScheduledEventPrivacyLevel::GUILD_ONLY),
         scheduled_start_time: Some(request_timestamp(1_693_579_682, 0)),
         scheduled_end_time: Some(request_timestamp(1_693_580_000, 0)),
-        description: Some(Cow::Owned("Renamed description".to_string())),
+        description: Patch::Set(Cow::Owned("Renamed description".to_string())),
         entity_type: Some(GuildScheduledEventEntityType::EXTERNAL),
         status: Some(GuildScheduledEventStatus::ACTIVE),
         image: Some(Cow::Owned("data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string())),
-        recurrence_rule: None,
+        recurrence_rule: Patch::Unchanged,
     };
 
     let value = serde_json::to_value(&request).unwrap();
@@ -639,20 +663,37 @@ fn modify_guild_scheduled_event_request_round_trips_every_field() {
     assert_eq!(decoded, request);
 
     let empty = ModifyGuildScheduledEventPayload {
-        channel_id: None,
-        entity_metadata: None,
+        channel_id: Patch::Unchanged,
+        entity_metadata: Patch::Unchanged,
         name: None,
         privacy_level: None,
         scheduled_start_time: None,
         scheduled_end_time: None,
-        description: None,
+        description: Patch::Unchanged,
         entity_type: None,
         status: None,
         image: None,
-        recurrence_rule: None,
+        recurrence_rule: Patch::Unchanged,
     };
     assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
     assert_eq!(serde_json::from_str::<ModifyGuildScheduledEventPayload>("{}").unwrap(), empty);
+
+    let cleared = ModifyGuildScheduledEventPayload {
+        channel_id: Patch::Null,
+        entity_metadata: Patch::Null,
+        description: Patch::Null,
+        recurrence_rule: Patch::Null,
+        ..empty
+    };
+    assert_eq!(
+        serde_json::to_value(cleared).unwrap(),
+        json!({
+            "channel_id": null,
+            "entity_metadata": null,
+            "description": null,
+            "recurrence_rule": null
+        })
+    );
 }
 
 /// Tests that the Stage instance request bodies round-trip their documented
@@ -740,9 +781,9 @@ fn soundboard_requests_round_trip_fields() {
 
     let modify = ModifyGuildSoundboardSoundPayload {
         name: Some(Cow::Owned("Yay".to_string())),
-        volume: Some(0.5),
-        emoji_id: None,
-        emoji_name: None,
+        volume: Patch::Set(0.5),
+        emoji_id: Patch::Unchanged,
+        emoji_name: Patch::Unchanged,
     };
     let value = serde_json::to_value(&modify).unwrap();
     assert_eq!(value["name"], "Yay");
@@ -751,11 +792,22 @@ fn soundboard_requests_round_trip_fields() {
     let decoded: ModifyGuildSoundboardSoundPayload = serde_json::from_value(value).unwrap();
     assert_eq!(decoded, modify);
 
+    let cleared = ModifyGuildSoundboardSoundPayload {
+        name: None,
+        volume: Patch::Null,
+        emoji_id: Patch::Null,
+        emoji_name: Patch::Null,
+    };
+    assert_eq!(
+        serde_json::to_value(cleared).unwrap(),
+        json!({"volume": null, "emoji_id": null, "emoji_name": null})
+    );
+
     let empty = ModifyGuildSoundboardSoundPayload {
         name: None,
-        volume: None,
-        emoji_id: None,
-        emoji_name: None,
+        volume: Patch::Unchanged,
+        emoji_id: Patch::Unchanged,
+        emoji_name: Patch::Unchanged,
     };
     assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
 

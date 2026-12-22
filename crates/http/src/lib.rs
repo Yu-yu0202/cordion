@@ -43,6 +43,7 @@
 //! | [`client`] | Client construction, API versions, and request errors. |
 //! | [`request`] | Endpoint methods and their awaitable request builders. |
 //! | [`payload`] | Serde types for outgoing REST bodies, with borrowed inputs where supported. |
+//! | [`patch`] | Three-state values for fields that distinguish omission from `null`. |
 //! | [`multipart`] | File inputs for request builders that support uploads. |
 //!
 //! See [`client`] for timeout and retry behavior, and
@@ -55,6 +56,7 @@
 pub mod client;
 
 pub mod multipart;
+pub mod patch;
 pub mod payload;
 pub mod rate_limiter;
 pub mod request;

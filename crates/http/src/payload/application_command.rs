@@ -29,6 +29,8 @@ use cordion_model::interaction::InteractionContextType;
 use cordion_model::permission::Permission;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `PUT /applications/{application.id}/guilds/{guild.id}/commands/{command.id}/permissions`.
 ///
 /// The endpoint replaces the command's permissions with the list in this body,
@@ -57,12 +59,9 @@ pub struct EditApplicationCommandPermissionsPayload<'a> {
 ///
 /// Discord documents [`name_localizations`](Self::name_localizations),
 /// [`description_localizations`](Self::description_localizations),
-/// [`default_member_permissions`](Self::default_member_permissions),
-/// [`dm_permission`](Self::dm_permission),
-/// [`default_permission`](Self::default_permission), and
-/// [`contexts`](Self::contexts) as nullable. This type cannot emit an explicit
-/// `null`, so it cannot clear those values; send the field only when a value is
-/// intended.
+/// [`default_member_permissions`](Self::default_member_permissions), and
+/// [`dm_permission`](Self::dm_permission) as nullable. Those fields are
+/// [`Patch`] values so they can be omitted, explicitly set to `null`, or set.
 ///
 /// See [Discord's create global application command endpoint][endpoint] for
 /// details.
@@ -75,8 +74,8 @@ pub struct CreateGlobalApplicationCommandPayload<'a> {
     pub name: Cow<'a, str>,
 
     /// Localized variants of [`name`](Self::name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub name_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
@@ -86,8 +85,8 @@ pub struct CreateGlobalApplicationCommandPayload<'a> {
     pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
@@ -97,15 +96,15 @@ pub struct CreateGlobalApplicationCommandPayload<'a> {
     pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_member_permissions: Option<Permission>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_member_permissions: Patch<Permission>,
 
     /// Whether the command is available in DMs with the application.
     ///
     /// Deprecated by Discord in favor of [`contexts`](Self::contexts). This
     /// only applies to globally-scoped commands.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dm_permission: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub dm_permission: Patch<bool>,
 
     /// Whether the command is enabled by default when the application is added
     /// to a guild.
@@ -151,10 +150,9 @@ pub struct CreateGlobalApplicationCommandPayload<'a> {
 /// The body of `PATCH /applications/{application.id}/commands/{command.id}`.
 ///
 /// Edits a global command. Discord documents every parameter as optional, and
-/// each provided field replaces the command's stored value entirely. The
-/// nullable fields that [`CreateGlobalApplicationCommandPayload`] documents
-/// cannot be cleared by sending an explicit `null` here either, because `None`
-/// is omitted instead.
+/// each provided field replaces the command's stored value entirely. Nullable
+/// fields use [`Patch`]: `Patch::Unchanged` omits the key and leaves the stored
+/// value, `Patch::Null` sends `null`, and `Patch::Set` sets the value.
 ///
 /// See [Discord's edit global application command endpoint][endpoint] for
 /// details.
@@ -168,8 +166,8 @@ pub struct EditGlobalApplicationCommandPayload<'a> {
     pub name: Option<Cow<'a, str>>,
 
     /// Localized variants of [`name`](Self::name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub name_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
@@ -179,8 +177,8 @@ pub struct EditGlobalApplicationCommandPayload<'a> {
     pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
@@ -190,15 +188,15 @@ pub struct EditGlobalApplicationCommandPayload<'a> {
     pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_member_permissions: Option<Permission>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_member_permissions: Patch<Permission>,
 
     /// Whether the command is available in DMs with the application.
     ///
     /// Deprecated by Discord in favor of [`contexts`](Self::contexts). This
     /// only applies to globally-scoped commands.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dm_permission: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub dm_permission: Patch<bool>,
 
     /// Whether the command is enabled by default when the application is added
     /// to a guild.
@@ -245,6 +243,9 @@ pub struct EditGlobalApplicationCommandPayload<'a> {
 /// globally-scoped commands. `name` is the only required field and every other
 /// field is optional and omitted during serialization when `None`.
 ///
+/// Nullable fields use [`Patch`]: `Patch::Unchanged` omits the key,
+/// `Patch::Null` sends `null`, and `Patch::Set` sets the value.
+///
 /// See [Discord's create guild application command endpoint][endpoint] for
 /// details.
 ///
@@ -256,8 +257,8 @@ pub struct CreateGuildApplicationCommandPayload<'a> {
     pub name: Cow<'a, str>,
 
     /// Localized variants of [`name`](Self::name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub name_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
@@ -267,8 +268,8 @@ pub struct CreateGuildApplicationCommandPayload<'a> {
     pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
@@ -278,8 +279,8 @@ pub struct CreateGuildApplicationCommandPayload<'a> {
     pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_member_permissions: Option<Permission>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_member_permissions: Patch<Permission>,
 
     /// Whether the command is enabled by default when the application is added
     /// to a guild.
@@ -308,6 +309,8 @@ pub struct CreateGuildApplicationCommandPayload<'a> {
 /// each provided field replaces the command's stored value entirely. As with
 /// [`CreateGuildApplicationCommandPayload`], the globally-scoped command fields
 /// are not documented for this endpoint and are therefore not modeled.
+/// Nullable fields use [`Patch`]: `Patch::Unchanged` omits the key,
+/// `Patch::Null` sends `null`, and `Patch::Set` sets the value.
 ///
 /// See [Discord's edit guild application command endpoint][endpoint] for
 /// details.
@@ -321,8 +324,8 @@ pub struct EditGuildApplicationCommandPayload<'a> {
     pub name: Option<Cow<'a, str>>,
 
     /// Localized variants of [`name`](Self::name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub name_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
@@ -332,8 +335,8 @@ pub struct EditGuildApplicationCommandPayload<'a> {
     pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
@@ -343,8 +346,8 @@ pub struct EditGuildApplicationCommandPayload<'a> {
     pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_member_permissions: Option<Permission>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_member_permissions: Patch<Permission>,
 
     /// Whether the command is enabled by default when the application is added
     /// to a guild.
@@ -374,7 +377,9 @@ pub struct EditGuildApplicationCommandPayload<'a> {
 ///
 /// [`description`](Self::description) is documented without a `?` in Discord's
 /// table, but Discord also documents that `USER` and `MESSAGE` commands must not
-/// send it, so it is optional and omitted when `None` here.
+/// send it, so it is optional and omitted when `None` here. Nullable fields use
+/// [`Patch`]: `Patch::Unchanged` omits the key, `Patch::Null` sends `null`, and
+/// `Patch::Set` sets the value.
 ///
 /// [`Bulk Overwrite Guild Application Commands`]: https://docs.discord.com/developers/interactions/application-commands#bulk-overwrite-guild-application-commands
 #[derive(Clone, PartialEq, Serialize, Debug)]
@@ -388,16 +393,16 @@ pub struct BulkOverwriteApplicationCommand<'a> {
     pub name: Cow<'a, str>,
 
     /// Localized variants of [`name`](Self::name).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub name_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Cow<'a, Localizations>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description_localizations: Patch<Cow<'a, Localizations>>,
 
     /// The command's parameters.
     ///
@@ -407,14 +412,14 @@ pub struct BulkOverwriteApplicationCommand<'a> {
     pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_member_permissions: Option<Permission>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_member_permissions: Patch<Permission>,
 
     /// Whether the command is available in DMs with the application.
     ///
     /// Deprecated by Discord in favor of [`contexts`](Self::contexts).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub dm_permission: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub dm_permission: Patch<bool>,
 
     /// Whether the command is enabled by default when the application is added
     /// to a guild.

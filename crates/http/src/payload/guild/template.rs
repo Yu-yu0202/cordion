@@ -13,6 +13,8 @@ use std::borrow::Cow;
 
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /guilds/{guild.id}/templates`.
 ///
 /// Discord documents [`name`](Self::name) as a required string and
@@ -37,11 +39,10 @@ pub struct CreateGuildTemplatePayload<'a> {
 
 /// The body of `PATCH /guilds/{guild.id}/templates/{template.code}`.
 ///
-/// Discord documents every parameter as optional, so each field is omitted
-/// during serialization when `None` and an omitted field leaves the template's
-/// metadata unchanged. Because omission means "leave unchanged", the nullable
-/// [`description`](Self::description) cannot be cleared by sending `null`
-/// through this type.
+/// Discord documents every parameter as optional. [`name`](Self::name) is
+/// omitted during serialization when `None`, while [`description`](Self::description)
+/// is a [`Patch`]: `Patch::Unchanged` omits it, `Patch::Null` clears it, and
+/// `Patch::Set` sets it.
 ///
 /// See [Discord's modify guild template endpoint][endpoint] for details.
 ///
@@ -54,6 +55,6 @@ pub struct ModifyGuildTemplatePayload<'a> {
     pub name: Option<Cow<'a, str>>,
 
     /// The template's description, between 0 and 120 characters.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description: Patch<Cow<'a, str>>,
 }

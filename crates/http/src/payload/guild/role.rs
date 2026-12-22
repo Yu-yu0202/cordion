@@ -15,6 +15,8 @@ use cordion_model::permission::Permission;
 use cordion_model::role::{RoleColors, RoleId};
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /guilds/{guild.id}/roles`.
 ///
 /// Discord documents every parameter as optional, so every field is omitted
@@ -95,10 +97,9 @@ pub struct ModifyGuildRolePosition {
 
 /// The body of `PATCH /guilds/{guild.id}/roles/{role.id}`.
 ///
-/// Discord documents every parameter as optional and nullable, so every field
-/// is omitted during serialization when `None` and an omitted field leaves the
-/// role unchanged. Because omission means "leave unchanged", the fields Discord
-/// documents as nullable cannot be cleared by sending `null` through this type.
+/// Discord documents every parameter as optional and nullable. Each field is a
+/// [`Patch`]: `Patch::Unchanged` omits the key and leaves the role unchanged,
+/// `Patch::Null` sends `null`, and `Patch::Set` sets the value.
 ///
 /// [`icon`](Self::icon) carries image data as a [Data URI scheme] string, for
 /// example `data:image/png;base64,BASE64_ENCODED_PNG_IMAGE_DATA`.
@@ -111,41 +112,41 @@ pub struct ModifyGuildRolePosition {
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildRolePayload<'a> {
     /// The role's name, at most 100 characters.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub name: Patch<Cow<'a, str>>,
 
     /// The role's permission bit set.
     ///
     /// Serialized as a decimal string; unknown bits are preserved.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub permissions: Option<Permission>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub permissions: Patch<Permission>,
 
     /// The role's legacy color value.
     ///
     /// Discord deprecated this field in favor of [`colors`](Self::colors) and
     /// still returns it, but requests should use `colors`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub color: Option<u32>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub color: Patch<u32>,
 
     /// The role's colors.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub colors: Option<RoleColors>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub colors: Patch<RoleColors>,
 
     /// Whether the role is displayed separately in the member list.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub hoist: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub hoist: Patch<bool>,
 
     /// The role's icon as image data, when the guild has the `ROLE_ICONS`
     /// feature.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icon: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub icon: Patch<Cow<'a, str>>,
 
     /// The role's Unicode emoji as a standard emoji, when the guild has the
     /// `ROLE_ICONS` feature.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unicode_emoji: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub unicode_emoji: Patch<Cow<'a, str>>,
 
     /// Whether the role can be mentioned.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mentionable: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub mentionable: Patch<bool>,
 }

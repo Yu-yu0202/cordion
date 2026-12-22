@@ -18,13 +18,17 @@ use cordion_model::application::{
 };
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `PATCH /applications/@me`.
 ///
-/// Every field is optional and is omitted during serialization when `None`, so
-/// only the properties that should change have to be sent. Discord documents
-/// [`flags`](Self::flags) as an integer bitfield that only accepts the limited
-/// intent flags, and [`icon`](Self::icon) and [`cover_image`](Self::cover_image)
-/// as base64-encoded image data.
+/// Every field is optional. [`icon`](Self::icon) and
+/// [`cover_image`](Self::cover_image) are [`Patch`] fields so they can be
+/// omitted, cleared with `null`, or set; every other field is omitted during
+/// serialization when `None`. Discord documents [`flags`](Self::flags) as an
+/// integer bitfield that only accepts the limited intent flags, and
+/// [`icon`](Self::icon) and [`cover_image`](Self::cover_image) as
+/// base64-encoded image data.
 ///
 /// See [Discord's edit current application endpoint][endpoint] for details.
 ///
@@ -60,13 +64,13 @@ pub struct EditCurrentApplicationPayload<'a> {
     pub flags: Option<ApplicationFlags>,
 
     /// The app's icon as base64-encoded image data.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icon: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub icon: Patch<Cow<'a, str>>,
 
     /// The app's default rich presence invite cover image as base64-encoded
     /// image data.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub cover_image: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub cover_image: Patch<Cow<'a, str>>,
 
     /// The app's interactions endpoint URL.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -25,6 +25,8 @@ use cordion_model::guild::{
 };
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /guilds/{guild.id}/scheduled-events`.
 ///
 /// Discord documents [`name`](Self::name),
@@ -104,15 +106,14 @@ pub struct CreateGuildScheduledEventPayload<'a> {
 
 /// The body of `PATCH /guilds/{guild.id}/scheduled-events/{guild_scheduled_event.id}`.
 ///
-/// Discord documents every parameter of this endpoint as optional, so every
-/// field is omitted during serialization when `None` and an omitted field
-/// leaves the event unchanged. Because omission means "leave unchanged", the
-/// fields Discord documents as nullable cannot be cleared by sending `null`
-/// through this type.
+/// Discord documents every parameter of this endpoint as optional. Nullable
+/// fields use [`Patch`]: `Patch::Unchanged` omits the key and leaves the event
+/// unchanged, `Patch::Null` sends `null`, and `Patch::Set` sets the value.
+/// Every other optional field is omitted during serialization when `None`.
 ///
-/// In particular, this payload cannot express converting a channel event
-/// to an external event: Discord requires an explicit `channel_id: null` for
-/// that transition.
+/// To convert a channel event to an external event, set
+/// [`channel_id`](Self::channel_id) to `Patch::Null` as Discord requires an
+/// explicit `channel_id: null` for that transition.
 ///
 /// Discord silently discards [`entity_metadata`](Self::entity_metadata) for
 /// events that are not [`GuildScheduledEventEntityType::EXTERNAL`].
@@ -133,16 +134,16 @@ pub struct ModifyGuildScheduledEventPayload<'a> {
     /// event's [`entity_type`](Self::entity_type) changes to
     /// [`GuildScheduledEventEntityType::EXTERNAL`]; an omitted field leaves the
     /// channel unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub channel_id: Option<ChannelId>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub channel_id: Patch<ChannelId>,
 
     /// Additional metadata for the event.
     ///
     /// Required with a `location` field when the event's
     /// [`entity_type`](Self::entity_type) changes to
     /// [`GuildScheduledEventEntityType::EXTERNAL`].
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub entity_metadata: Option<Cow<'a, GuildScheduledEventEntityMetadata>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub entity_metadata: Patch<Cow<'a, GuildScheduledEventEntityMetadata>>,
 
     /// The event's name, between 1 and 100 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -173,8 +174,8 @@ pub struct ModifyGuildScheduledEventPayload<'a> {
     pub scheduled_end_time: Option<SystemTime>,
 
     /// The event's description, between 1 and 1000 characters.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description: Patch<Cow<'a, str>>,
 
     /// The event's entity type.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -193,6 +194,6 @@ pub struct ModifyGuildScheduledEventPayload<'a> {
     pub image: Option<Cow<'a, str>>,
 
     /// The definition for how often the event recurs.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub recurrence_rule: Option<Cow<'a, GuildScheduledEventRecurrenceRule>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub recurrence_rule: Patch<Cow<'a, GuildScheduledEventRecurrenceRule>>,
 }

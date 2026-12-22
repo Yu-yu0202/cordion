@@ -15,6 +15,8 @@ use std::collections::BTreeMap;
 use cordion_model::user::UserId;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /users/@me/channels` when opening a direct message.
 ///
 /// See [Discord's create DM endpoint][endpoint] for details.
@@ -45,9 +47,10 @@ pub struct CreateGroupDmPayload<'a> {
 
 /// The body of `PATCH /users/@me`.
 ///
-/// All fields are optional and are omitted during serialization when `None`.
-/// [`avatar`](Self::avatar) and [`banner`](Self::banner) accept base64-encoded
-/// image data.
+/// [`username`](Self::username) is omitted during serialization when `None`.
+/// [`avatar`](Self::avatar) and [`banner`](Self::banner) are [`Patch`] fields
+/// that accept base64-encoded image data: `Patch::Unchanged` omits the key,
+/// `Patch::Null` clears it, and `Patch::Set` sets it.
 ///
 /// See [Discord's modify current user endpoint][endpoint] for details.
 ///
@@ -60,10 +63,10 @@ pub struct ModifyCurrentUserPayload<'a> {
     pub username: Option<Cow<'a, str>>,
 
     /// Image data for the user's new avatar.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub avatar: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub avatar: Patch<Cow<'a, str>>,
 
     /// Image data for the user's new banner.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub banner: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub banner: Patch<Cow<'a, str>>,
 }

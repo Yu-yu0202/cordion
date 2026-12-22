@@ -17,6 +17,7 @@ use cordion_model::channel::ChannelId;
 
 use crate::client::HttpClient;
 use crate::client::version::ApiVersion;
+use crate::patch::Patch;
 use crate::payload::channel::VoiceStatusPayload;
 use crate::request::{AuditPayload, Request, RequestFn};
 use crate::route::route;
@@ -59,13 +60,13 @@ where
 {
     /// Sets the status from borrowed or owned text, up to 500 characters.
     pub fn status(mut self, status: impl Into<Cow<'a, str>>) -> Self {
-        self.payload.body.status = Some(status.into());
+        self.payload.body.status = Patch::Set(status.into());
         self
     }
 
     /// Clears the status by sending `null`, replacing any previously set text.
     pub fn clear_status(mut self) -> Self {
-        self.payload.body.status = None;
+        self.payload.body.status = Patch::Null;
         self
     }
 }

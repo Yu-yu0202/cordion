@@ -9,10 +9,10 @@
 
 //! Payloads for message endpoints.
 //!
-//! [`CreateMessagePayload`] omits unset fields. [`EditMessagePayload`] sends
-//! `null` for unset fields and therefore cannot express a patch that leaves
-//! those keys absent. [`BulkDeleteMessagesPayload`] carries IDs rather than
-//! message objects.
+//! [`CreateMessagePayload`] omits unset fields. [`EditMessagePayload`] uses
+//! [`Patch`](crate::patch::Patch) so each field can be omitted, explicitly
+//! cleared with `null`, or set to a value. [`BulkDeleteMessagesPayload`]
+//! carries IDs rather than message objects.
 //!
 //! Multipart uploads send the file contents separately from the JSON body.
 //! The [`attachment`] module models the metadata carried in that JSON.
@@ -33,6 +33,7 @@ use cordion_model::message::{
 use cordion_model::sticker::StickerId;
 use serde::Serialize;
 
+use crate::patch::Patch;
 use crate::payload::message::attachment::AttachmentRequest;
 use crate::payload::message::mentions::AllowedMentions;
 use crate::payload::message::poll::PollCreatePayload;
@@ -145,11 +146,12 @@ pub struct CreateMessagePayload<'a> {
 
 /// The body of `PATCH /channels/{channel.id}/messages/{message.id}`.
 ///
-/// Discord documents every parameter as optional and nullable. This type
-/// always sends each field: `None` writes `null`, and `Some` containing an
-/// empty collection writes `[]`. For example, when switching to
-/// `IS_COMPONENTS_V2`, clear [`content`](Self::content) with `None` and send an
-/// empty list for [`embeds`](Self::embeds) if the message had embeds.
+/// Discord documents every parameter as optional and nullable. Each field is
+/// a [`Patch`]: `Patch::Unchanged` omits the key, `Patch::Null` writes `null`,
+/// and `Patch::Set` writes a value (including an empty collection such as
+/// `[]`). For example, when switching to `IS_COMPONENTS_V2`, clear
+/// [`content`](Self::content) with `Patch::Null` and send an empty list for
+/// [`embeds`](Self::embeds) if the message had embeds.
 ///
 /// The author can edit content, embeds, flags, and components. Other users can
 /// only edit flags, and need `MANAGE_MESSAGES` in the channel. Include any
@@ -165,46 +167,47 @@ pub struct CreateMessagePayload<'a> {
 pub struct EditMessagePayload<'a> {
     /// The message's contents, up to 2000 characters.
     ///
-    /// Nullable: `None` is serialized as `null`, which clears the content.
-    #[serde(default)]
-    pub content: Option<Cow<'a, str>>,
+    /// `Patch::Null` clears the content; `Patch::Unchanged` leaves it
+    /// unchanged.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub content: Patch<Cow<'a, str>>,
 
     /// The message's `rich` embeds, up to ten.
     ///
-    /// Nullable: `None` is serialized as `null`; send an empty vector to clear
-    /// the embeds of a message that uses the `IS_COMPONENTS_V2` layout.
-    #[serde(default)]
-    pub embeds: Option<Cow<'a, [Embed]>>,
+    /// `Patch::Null` clears the embeds; `Patch::Set` with an empty vector
+    /// clears the embeds of a message that uses the `IS_COMPONENTS_V2` layout.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub embeds: Patch<Cow<'a, [Embed]>>,
 
     /// The message's flags.
     ///
     /// Discord only accepts `SUPPRESS_EMBEDS`, which can be both set and unset,
     /// and `IS_COMPONENTS_V2`, which can only be set. Send every bit the message
-    /// should keep. Nullable: `None` is serialized as `null`.
-    #[serde(default)]
-    pub flags: Option<MessageFlags>,
+    /// should keep. `Patch::Null` clears the flags.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub flags: Patch<MessageFlags>,
 
     /// Mention restrictions for the message.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    #[serde(default)]
-    pub allowed_mentions: Option<Cow<'a, AllowedMentions<'a>>>,
+    /// `Patch::Null` clears the restrictions.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub allowed_mentions: Patch<Cow<'a, AllowedMentions<'a>>>,
 
     /// The message's components.
     ///
-    /// Nullable: `None` is serialized as `null`.
-    #[serde(default)]
-    pub components: Option<Cow<'a, [Component]>>,
+    /// `Patch::Null` clears the components.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub components: Patch<Cow<'a, [Component]>>,
 
     /// The attachments the message should keep after the edit, with their
     /// metadata.
     ///
     /// On API v10, when you send an attachment array, list both the retained
     /// attachments and any new uploads. An empty array retains no attachments.
-    /// Nullable: `None` serializes as `null`. The files themselves are sent
-    /// as multipart parts.
-    #[serde(default)]
-    pub attachments: Option<Cow<'a, [AttachmentRequest<'a>]>>,
+    /// `Patch::Null` clears the attachments. The files themselves are sent as
+    /// multipart parts.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub attachments: Patch<Cow<'a, [AttachmentRequest<'a>]>>,
 }
 
 /// The body of `POST /channels/{channel.id}/messages/bulk-delete`.

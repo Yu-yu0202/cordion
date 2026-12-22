@@ -12,6 +12,7 @@ use std::borrow::Cow;
 use cordion_model::application::{ApplicationEventWebhookStatus, ApplicationFlags};
 use cordion_model::interaction::InteractionContextType;
 
+use crate::patch::Patch;
 use crate::payload::application::EditCurrentApplicationPayload;
 use crate::payload::application_command::{
     BulkOverwriteApplicationCommand, BulkOverwriteApplicationCommandsPayload,
@@ -50,8 +51,8 @@ fn application_command_requests_omit_response_only_fields() {
     .unwrap();
 
     assert_eq!(create.name, "blep");
-    assert_eq!(create.name_localizations.as_ref().unwrap()["fr"], "bêler");
-    assert_eq!(create.default_member_permissions.unwrap().bits(), 2048);
+    assert_eq!(create.name_localizations.get().unwrap()["fr"], "bêler");
+    assert_eq!(create.default_member_permissions.get().unwrap().bits(), 2048);
     assert_eq!(create.options.as_ref().unwrap().len(), 1);
     assert_eq!(create.contexts.as_ref().unwrap()[2], InteractionContextType::PRIVATE_CHANNEL);
 
@@ -83,12 +84,12 @@ fn application_command_requests_omit_response_only_fields() {
     let commands = [BulkOverwriteApplicationCommand {
         id: None,
         name: "blep".into(),
-        name_localizations: None,
+        name_localizations: Patch::Unchanged,
         description: Some("Send a random adorable animal photo".into()),
-        description_localizations: None,
+        description_localizations: Patch::Unchanged,
         options: None,
-        default_member_permissions: None,
-        dm_permission: None,
+        default_member_permissions: Patch::Unchanged,
+        dm_permission: Patch::Unchanged,
         default_permission: None,
         integration_types: None,
         contexts: None,
@@ -170,8 +171,8 @@ fn edit_current_application_request_matches_documented_fields() {
             install_params: None,
             integration_types_config: None,
             flags: None,
-            icon: None,
-            cover_image: None,
+            icon: Patch::Unchanged,
+            cover_image: Patch::Unchanged,
             interactions_endpoint_url: None,
             tags: None,
             event_webhooks_url: None,

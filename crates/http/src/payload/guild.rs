@@ -43,13 +43,14 @@ use cordion_model::guild::{
 };
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `PATCH /guilds/{guild.id}`.
 ///
-/// Discord documents every parameter of this endpoint as optional, so every
-/// field is omitted during serialization when `None` and an omitted field
-/// leaves the guild unchanged. Because omission means "leave unchanged", the
-/// fields Discord documents as nullable cannot be cleared by sending `null`
-/// through this type.
+/// Discord documents every parameter of this endpoint as optional. Nullable
+/// fields use [`Patch`]: `Patch::Unchanged` omits the key and leaves the value
+/// unchanged, `Patch::Null` clears or resets it, and `Patch::Set` sets it.
+/// Every other optional field is omitted during serialization when `None`.
 ///
 /// [`icon`](Self::icon), [`splash`](Self::splash),
 /// [`discovery_splash`](Self::discovery_splash), and [`banner`](Self::banner)
@@ -72,24 +73,24 @@ pub struct ModifyGuildPayload<'a> {
     /// The guild's voice region ID.
     ///
     /// Discord deprecated this field in favor of `channel.rtc_region`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub region: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub region: Patch<Cow<'a, str>>,
 
     /// The verification level required to join the guild.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub verification_level: Option<VerificationLevel>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub verification_level: Patch<VerificationLevel>,
 
     /// The default message notification level.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_message_notifications: Option<DefaultMessageNotificationLevel>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub default_message_notifications: Patch<DefaultMessageNotificationLevel>,
 
     /// The explicit content filter level.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub explicit_content_filter: Option<ExplicitContentFilterLevel>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub explicit_content_filter: Patch<ExplicitContentFilterLevel>,
 
-    /// The ID of the AFK channel, or `None` to leave it unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub afk_channel_id: Option<ChannelId>,
+    /// The ID of the AFK channel.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub afk_channel_id: Patch<ChannelId>,
 
     /// The AFK timeout in seconds.
     ///
@@ -101,34 +102,34 @@ pub struct ModifyGuildPayload<'a> {
     ///
     /// Base64 1024x1024 PNG, JPEG, or GIF image; a GIF may be animated when the
     /// guild has the `ANIMATED_ICON` feature.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub icon: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub icon: Patch<Cow<'a, str>>,
 
     /// The guild's splash as image data.
     ///
     /// Base64 16:9 PNG or JPEG image, used when the guild has the
     /// `INVITE_SPLASH` feature.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub splash: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub splash: Patch<Cow<'a, str>>,
 
     /// The guild's discovery splash as image data.
     ///
     /// Base64 16:9 PNG or JPEG image, used when the guild has the
     /// `DISCOVERABLE` feature.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub discovery_splash: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub discovery_splash: Patch<Cow<'a, str>>,
 
     /// The guild's banner as image data.
     ///
     /// Base64 16:9 PNG or JPEG image, used when the guild has the `BANNER`
     /// feature; a GIF may be animated when the guild has the `ANIMATED_BANNER`
     /// feature.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub banner: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub banner: Patch<Cow<'a, str>>,
 
     /// The ID of the channel where guild notices are posted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub system_channel_id: Option<ChannelId>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub system_channel_id: Patch<ChannelId>,
 
     /// Notification flags for the system channel.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -136,17 +137,17 @@ pub struct ModifyGuildPayload<'a> {
 
     /// The ID of the channel where Community guilds display rules and
     /// guidelines.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub rules_channel_id: Option<ChannelId>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub rules_channel_id: Patch<ChannelId>,
 
     /// The ID of the channel where Community guild administrators and moderators
     /// receive notices from Discord.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub public_updates_channel_id: Option<ChannelId>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub public_updates_channel_id: Patch<ChannelId>,
 
     /// The preferred locale of a Community guild.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub preferred_locale: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub preferred_locale: Patch<Cow<'a, str>>,
 
     /// The guild's enabled features.
     ///
@@ -155,8 +156,8 @@ pub struct ModifyGuildPayload<'a> {
     pub features: Option<Cow<'a, [GuildFeature]>>,
 
     /// The guild's description.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<Cow<'a, str>>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub description: Patch<Cow<'a, str>>,
 
     /// Whether the guild's boost progress bar is enabled.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -164,8 +165,8 @@ pub struct ModifyGuildPayload<'a> {
 
     /// The ID of the channel where Community guild administrators and moderators
     /// receive safety alerts from Discord.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub safety_alerts_channel_id: Option<ChannelId>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub safety_alerts_channel_id: Patch<ChannelId>,
 }
 
 /// One entry of the `PATCH /guilds/{guild.id}/channels` request body.
@@ -182,14 +183,14 @@ pub struct ModifyGuildChannelPosition {
     pub id: ChannelId,
 
     /// The channel's sorting position.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub position: Option<i32>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub position: Patch<i32>,
 
     /// Whether to sync the channel's permission overwrites with its new parent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub lock_permissions: Option<bool>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub lock_permissions: Patch<bool>,
 
     /// The new parent category of the channel.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parent_id: Option<ChannelId>,
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub parent_id: Patch<ChannelId>,
 }

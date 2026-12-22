@@ -23,6 +23,8 @@ use cordion_model::social::lobby::{LobbyMemberFlags, Metadata};
 use cordion_model::user::UserId;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /lobbies`.
 ///
 /// See [Discord's create lobby endpoint][endpoint] for details.
@@ -91,9 +93,9 @@ pub struct ModifyLobbyPayload<'a> {
 
 /// A member entry in a lobby request body.
 ///
-/// `None` omits [`additional_name`](Self::additional_name) and preserves the
-/// member's current value. This payload cannot send an explicit `null` to
-/// clear it.
+/// [`additional_name`](Self::additional_name) is a [`Patch`]: `Patch::Unchanged`
+/// omits the field and preserves the member's current value, `Patch::Null`
+/// clears it, and `Patch::Set` sets it.
 ///
 /// See [Discord's lobby member JSON params][params] for details.
 ///
@@ -113,11 +115,18 @@ pub struct LobbyMemberPayload<'a> {
     pub flags: Option<LobbyMemberFlags>,
 
     /// The member's additional display name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub additional_name: Option<Cow<'a, str>>,
+    ///
+    /// When updating an existing member, `Patch::Unchanged` preserves the
+    /// current value and `Patch::Null` clears it.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub additional_name: Patch<Cow<'a, str>>,
 }
 
 /// A member entry in the body of `POST /lobbies/{lobby.id}/members/bulk`.
+///
+/// [`additional_name`](Self::additional_name) is a [`Patch`]: `Patch::Unchanged`
+/// omits the field and preserves the member's current value, `Patch::Null`
+/// clears it, and `Patch::Set` sets it.
 ///
 /// See [Discord's bulk update lobby members endpoint][endpoint] for details.
 ///
@@ -137,8 +146,11 @@ pub struct BulkLobbyMemberPayload<'a> {
     pub flags: Option<LobbyMemberFlags>,
 
     /// The member's additional display name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub additional_name: Option<Cow<'a, str>>,
+    ///
+    /// `Patch::Unchanged` preserves the current value and `Patch::Null` clears
+    /// it.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub additional_name: Patch<Cow<'a, str>>,
 
     /// Whether to remove the member instead of upserting them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -146,6 +158,10 @@ pub struct BulkLobbyMemberPayload<'a> {
 }
 
 /// The body of `PUT /lobbies/{lobby.id}/members/{user.id}`.
+///
+/// [`additional_name`](Self::additional_name) is a [`Patch`]: `Patch::Unchanged`
+/// omits the field and preserves the member's current value, `Patch::Null`
+/// clears it, and `Patch::Set` sets it.
 ///
 /// See [Discord's add a member to a lobby endpoint][endpoint] for details.
 ///
@@ -163,10 +179,10 @@ pub struct UpsertLobbyMemberPayload<'a> {
 
     /// The member's additional display name.
     ///
-    /// `None` omits the field and preserves the current value. This payload
-    /// cannot send an explicit `null` to clear it.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub additional_name: Option<Cow<'a, str>>,
+    /// `Patch::Unchanged` preserves the current value and `Patch::Null` clears
+    /// it.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub additional_name: Patch<Cow<'a, str>>,
 }
 
 /// The body of `PATCH /lobbies/{lobby.id}/channel-linking`.

@@ -12,11 +12,14 @@
 use cordion_model::channel::ChannelId;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `PATCH /guilds/{guild.id}/widget`.
 ///
 /// Discord documents that all attributes of the [guild widget settings
-/// object][object] may be passed in with JSON, so both fields of that object
-/// are optional and omitted during serialization when `None`.
+/// object][object] may be passed in with JSON. [`enabled`](Self::enabled) is
+/// omitted during serialization when `None`, while [`channel_id`](Self::channel_id)
+/// is a [`Patch`] so it can be omitted, cleared with `null`, or set.
 ///
 /// See [Discord's modify guild widget endpoint][endpoint] for details.
 ///
@@ -29,8 +32,7 @@ pub struct ModifyGuildWidgetPayload {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
 
-    /// The ID of the channel the widget generates an invite to, or `None` to
-    /// leave it unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub channel_id: Option<ChannelId>,
+    /// The ID of the channel the widget generates an invite to.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub channel_id: Patch<ChannelId>,
 }

@@ -19,6 +19,8 @@ use cordion_model::channel::{ChannelId, OverwriteType};
 use cordion_model::permission::Permission;
 use serde::Serialize;
 
+use crate::patch::Patch;
+
 /// The body of `POST /channels/{channel.id}/followers`.
 #[derive(Clone, Copy, Serialize, Debug)]
 pub struct FollowChannelPayload {
@@ -27,10 +29,20 @@ pub struct FollowChannelPayload {
 }
 
 /// The body of `PUT /channels/{channel.id}/voice-status`.
-#[derive(Default, Serialize, Debug)]
+#[derive(Serialize, Debug)]
 pub struct VoiceStatusPayload<'a> {
-    /// The new status (up to 500 characters), or `None` to send `null` and clear it.
-    pub status: Option<Cow<'a, str>>,
+    /// The new status (up to 500 characters), or `Patch::Null` to send `null`
+    /// and clear it.
+    ///
+    /// `Patch::Unchanged` omits the key.
+    #[serde(default, skip_serializing_if = "Patch::is_unchanged")]
+    pub status: Patch<Cow<'a, str>>,
+}
+
+impl Default for VoiceStatusPayload<'_> {
+    fn default() -> Self {
+        Self { status: Patch::Null }
+    }
 }
 
 /// The body of `PUT /channels/{channel.id}/permissions/{overwrite.id}`.

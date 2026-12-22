@@ -15,6 +15,7 @@ use cordion_model::social::identity_profile::{
 };
 use cordion_model::social::lobby::LobbyMemberFlags;
 
+use crate::patch::Patch;
 use crate::payload::social::identity_profile::{
     DeleteApplicationIdentityPayload, UpdateApplicationIdentityProfilePayload,
 };
@@ -40,6 +41,10 @@ fn lobby_requests_omit_absent_fields() {
 
     assert_eq!(create.metadata.as_ref().unwrap()["topic"], "redstone");
     assert_eq!(create.members.as_ref().unwrap().len(), 1);
+    assert_eq!(
+        create.members.as_ref().unwrap()[0].additional_name.get().map(|name| &**name),
+        Some("Twindly Shimmerleaf")
+    );
     assert_eq!(create.idle_timeout_seconds, Some(3600));
 
     let value = serde_json::to_value(&create).unwrap();
@@ -64,12 +69,17 @@ fn lobby_requests_omit_absent_fields() {
         serde_json::from_str(r#"{"metadata": null, "flags": 1, "additional_name": null}"#).unwrap();
     assert!(upsert.metadata.is_none());
     assert_eq!(upsert.flags, Some(LobbyMemberFlags::CAN_LINK_LOBBY));
-    assert!(upsert.additional_name.is_none());
+    assert_eq!(upsert.additional_name, Patch::Null);
+    assert_eq!(
+        serde_json::to_value(&upsert).unwrap(),
+        serde_json::json!({"flags": 1, "additional_name": null})
+    );
 
     let bulk: BulkLobbyMemberPayload =
         serde_json::from_str(r#"{"id": "41771983429993000", "remove_member": true}"#).unwrap();
     assert_eq!(bulk.remove_member, Some(true));
     assert!(bulk.metadata.is_none());
+    assert!(bulk.additional_name.is_unchanged());
 
     let link: LinkLobbyChannelPayload =
         serde_json::from_str(r#"{"channel_id": "96008815106887111"}"#).unwrap();
