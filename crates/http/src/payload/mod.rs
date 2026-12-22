@@ -12,6 +12,7 @@
 //!
 //! Payloads serialize with Serde. Fields backed by [`Cow`](std::borrow::Cow)
 //! can borrow strings, slices, and resources or own them when needed.
+//! See [`crate::request`] for available endpoint methods.
 
 pub mod channel;
 pub mod interaction;

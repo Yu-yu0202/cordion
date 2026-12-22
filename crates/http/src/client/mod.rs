@@ -13,6 +13,8 @@
 //!
 //! [`HttpClient::new`] selects [`version::Latest`]. Use
 //! [`HttpClient::with_version`] to select an explicit API version when needed.
+//! Endpoint methods are listed on [`HttpClient`] and return
+//! [`Request`](crate::request::Request) values.
 //!
 //! # Timeouts and retries
 //!

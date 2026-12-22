@@ -11,38 +11,51 @@
 
 //! Discord HTTP API transport and request support.
 //!
-//! This crate owns the HTTP-facing side of communication with Discord: using
-//! Discord's wire data, handling request and response payloads, and applying
-//! HTTP-level behavior defined by the API. [`cordion_model`] supplies the
-//! resource types carried across that boundary.
+//! Use [`HttpClient`](client::HttpClient) to call the implemented Discord REST
+//! endpoints. [`payload`] provides outgoing body types, including for some
+//! endpoints that do not yet have an `HttpClient` method. [`cordion_model`]
+//! supplies resource and response types such as
+//! [`User`](cordion_model::user::User) and [`Channel`](cordion_model::channel::Channel).
 //!
-//! # Scope
+//! # Making a request
 //!
-//! The HTTP API has different concerns from the [`cordion_model`] crate:
+//! Create a client with a bot token, then await the
+//! [`Request`](request::Request) returned by an endpoint method. The token
+//! should be supplied without the `Bot ` prefix. Reuse the client or clone it
+//! to share connections and rate-limit state.
 //!
-//! - Discord's wire payloads remain in [`cordion_model`]; this crate is
-//!   responsible for transporting those payloads.
-//! - HTTP semantics such as status handling, response parsing, and request
-//!   configuration stay behind this crate's HTTP-facing boundary.
-//! - Gateway events and persistent application state do not belong here.
+//! ```no_run
+//! use cordion_http::client::{HttpClient, HttpClientOptions};
 //!
-//! # Protocol conventions
+//! # async fn example() -> Result<(), Box<dyn std::error::Error>> {
+//! let token = std::env::var("DISCORD_BOT_TOKEN")?;
+//! let client = HttpClient::new(token, HttpClientOptions::default())?;
+//! let bot = client.get_current_user().await?;
+//! println!("Signed in as {}", bot.username);
+//! # Ok(())
+//! # }
+//! ```
 //!
-//! HTTP interactions follow Discord's documented API behavior. Payload
-//! representations, identifiers, and validation rules are defined by the API
-//! contract rather than inferred from internal application state.
+//! # Module map
 //!
-//! Network failures and protocol errors are distinct outcomes: a successfully
-//! received response and an operation that could not be sent or decoded must
-//! not be represented in the same way. Discord may also add fields or values
-//! to payloads, so HTTP decoding does not unnecessarily reject forward-compatible
-//! protocol data.
+//! | Module | Contents |
+//! | - | - |
+//! | [`client`] | Client construction, API versions, and request errors. |
+//! | [`request`] | Endpoint methods and their awaitable request builders. |
+//! | [`payload`] | Serde types for outgoing REST bodies, with borrowed inputs where supported. |
+//! | [`multipart`] | File inputs for request builders that support uploads. |
+//!
+//! See [`client`] for timeout and retry behavior, and
+//! [`client::error::HttpError`] for the distinction between an unsuccessful
+//! Discord response and a failure to send or decode a request.
 //!
 //! See [Discord's API documentation](https://docs.discord.com/developers) for
 //! the authoritative endpoint definitions and behavior.
 
 pub mod client;
+
 pub mod multipart;
 pub mod payload;
 pub mod rate_limiter;
+pub mod request;
 mod route;
