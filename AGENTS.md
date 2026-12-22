@@ -394,7 +394,8 @@ If sources disagree or cannot be accessed, **state the uncertainty**. Do not inv
 
 **Use these Rust tools by default.** Do not substitute other formatters, linters, or test runners for routine project checks without a specific reason or maintainer instruction:
 
-- **Formatter:** `rustfmt`, invoked through `cargo +nightly-2026-10-08 fmt --all` (check with `cargo +nightly-2026-10-08 fmt --all -- --check`).
+- **Formatter:** `rustfmt`, invoked through `cargo +nightly fmt --all` (check with
+  `cargo +nightly fmt --all -- --check`).
 - **Linter:** **Clippy**, invoked through `cargo clippy --workspace --all-targets`. Treat warnings seriously; for a strict check, use `cargo clippy --workspace --all-targets -- -D warnings`. Only add `--all-features` when the feature configuration supports building all features together.
 - **Test runner:** **cargo-nextest**, invoked through `cargo nextest run --workspace`. Use this instead of `cargo test` for normal unit and integration test execution.
 - **Documentation tests:** nextest does not execute Rust doctests; run `cargo test --workspace --doc` separately when doctests are relevant.
