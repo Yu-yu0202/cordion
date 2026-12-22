@@ -20,7 +20,9 @@ use syn::{DeriveInput, parse_macro_input};
 ///
 /// `IdTarget` is a marker trait that associates a resource type with
 /// `cordion_model::id::Id<T>`, preventing IDs for different resources from
-/// being mixed up. The generated implementation is empty.
+/// being mixed up. The generated implementation preserves generic parameters
+/// and `where` clauses. It does not require the type to contain an ID field
+/// or implement `cordion_model::id::Identifiable`.
 #[proc_macro_derive(IdTarget)]
 pub fn derive_id_target(input: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input as DeriveInput);

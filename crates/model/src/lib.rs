@@ -11,10 +11,25 @@
 
 //! Wire-format models for Discord API resources.
 //!
-//! Every type in this crate mirrors the JSON shape documented by Discord;
-//! normalized state, caches, and other Cordion-specific runtime data belong
-//! elsewhere. Optional fields are omitted during serialization when `None`
-//! unless Discord requires an explicit `null`, which is documented per field.
+//! Use these models to read Discord resources, endpoint responses, and
+//! events without creating a client. The models follow Discord's wire shapes;
+//! applications own their caches and normalized state separately. Check the
+//! field documentation to see whether missing and `null` values are treated
+//! alike and how `None` is serialized.
+//!
+//! ```
+//! use cordion_model::channel::{Channel, ChannelId, ChannelType};
+//!
+//! # fn main() -> serde_json::Result<()> {
+//! let channel: Channel = serde_json::from_str(
+//!     r#"{"id":"1099032703076216842","type":0,"name":"general"}"#,
+//! )?;
+//! assert_eq!(channel.id, ChannelId::new(1_099_032_703_076_216_842));
+//! assert_eq!(channel.kind, ChannelType::GUILD_TEXT);
+//! assert_eq!(channel.name.as_deref(), Some("general"));
+//! # Ok(())
+//! # }
+//! ```
 //!
 //! # Wire conventions
 //!
@@ -24,17 +39,16 @@
 //! - Timestamps are ISO 8601 strings exposed as [`std::time::SystemTime`].
 //! - Values Discord may extend, such as enum-like integers and bitfields, keep
 //!   the unrecognized value instead of failing to decode.
-//! - Response bodies whose shape differs from a resource object live in the
-//!   owning resource's module. Outgoing REST body types are in
-//!   `cordion_http::payload` as they are migrated.
+//! - Response payloads whose shape differs from a resource object are modeled
+//!   in the owning resource's module. Outgoing REST request bodies live in
+//!   `cordion_http::payload`.
 //!
 //! # Module map
 //!
 //! Resources Discord documents as objects live in the module named after that
-//! resource. Related objects, partial variants, flags, and
-//! response payloads of that resource's endpoints live in submodules of it and
-//! are re-exported at the module root, so `cordion_model::<resource>::Type` is
-//! the path to remember.
+//! resource. Related objects, partial variants, flags, and response payloads
+//! live in submodules and are re-exported at the resource module root, so
+//! `cordion_model::<resource>::Type` is the path to remember.
 //!
 //! | Category | Modules | Contents |
 //! | - | - | - |
@@ -43,7 +57,8 @@
 //! | Events | [`event`] | Gateway payloads ([`event::gateway`]), HTTP event payloads ([`event::webhook_event`]), and presence and activity data ([`event::presence`]) |
 //! | Monetization | [`monetization`] | [`monetization::sku`], [`monetization::subscription`], and [`monetization::entitlement`] |
 //! | Social SDK | [`social`] | [`social::lobby`] and [`social::identity_profile`], used only by Discord Social SDK integrations |
-//! | Cross-cutting | [`id`], [`permission`] | ID and permission types that every other module builds on |
+//! | HTTP and authorization | [`http`], [`oauth2`] | HTTP error bodies, rate-limit responses, and `OAuth2` resources |
+//! | Cross-cutting | [`id`], [`permission`], [`timestamp`] | IDs, permissions, and Discord timestamp serialization |
 //!
 //! [`user`]: user
 //! [`guild`]: guild

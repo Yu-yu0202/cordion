@@ -18,6 +18,11 @@
 //!
 //! Timestamps before the Unix epoch are supported as long as [`SystemTime`] can
 //! represent them.
+//!
+//! Use `#[serde(with = "cordion_model::timestamp")]` for a required
+//! [`SystemTime`] field. For optional timestamps, use [`option`]. The Serde
+//! `default` and `skip_serializing_if` attributes still control whether the
+//! surrounding object accepts or emits a missing key.
 
 use std::fmt::{self, Write as _};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -80,6 +85,33 @@ where
 ///
 /// `None` is serialized as `null` and `null` is deserialized as `None`; the
 /// presence of the field itself is controlled by the surrounding type.
+///
+/// ```
+/// use std::time::{Duration, SystemTime, UNIX_EPOCH};
+///
+/// use serde::{Deserialize, Serialize};
+/// use serde_json::{from_value, json, to_value};
+///
+/// #[derive(Deserialize, Serialize)]
+/// struct Schedule {
+///     #[serde(default, with = "cordion_model::timestamp::option")]
+///     ends_at: Option<SystemTime>,
+/// }
+///
+/// # fn main() -> serde_json::Result<()> {
+/// let missing: Schedule = from_value(json!({}))?;
+/// assert_eq!(to_value(missing)?, json!({"ends_at": null}));
+///
+/// let ends_at = Some(UNIX_EPOCH + Duration::from_secs(60));
+/// assert_eq!(
+///     to_value(Schedule { ends_at })?,
+///     json!({"ends_at": "1970-01-01T00:01:00+00:00"})
+/// );
+/// # Ok(())
+/// # }
+/// ```
+///
+/// Add `skip_serializing_if = "Option::is_none"` if `None` should omit the key.
 pub mod option {
     use std::borrow::Cow;
     use std::time::SystemTime;
