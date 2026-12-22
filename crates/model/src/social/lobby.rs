@@ -21,17 +21,11 @@
 //! [resource]: https://docs.discord.com/developers/resources/lobby
 
 mod message;
-mod request;
 
 use std::collections::BTreeMap;
 
 use cordion_macro::IdTarget;
 pub use message::{LobbyInvite, LobbyMessage, LobbyMessageMember};
-pub use request::{
-    BulkLobbyMemberRequest, CreateLobbyRequest, CreateOrJoinLobbyRequest, LinkLobbyChannelRequest,
-    LobbyMemberRequest, ModifyLobbyRequest, SendLobbyMessageRequest,
-    UpdateLobbyMessageModerationMetadataRequest, UpsertLobbyMemberRequest,
-};
 use serde::{Deserialize, Serialize};
 
 use crate::application::ApplicationId;
@@ -88,10 +82,8 @@ impl Identifiable for Lobby {
 
 /// A member of a [`Lobby`].
 ///
-/// Request payloads send a subset of these fields and distinguish an omitted
-/// [`additional_name`](Self::additional_name) (preserve the current value) from
-/// an explicit `null` (clear it), so the request type for member upserts is
-/// [`LobbyMemberRequest`].
+/// The `cordion-http` lobby payloads model the fields used to create or update a
+/// member.
 ///
 /// See [Discord's lobby member object][object] for details.
 ///

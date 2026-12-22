@@ -18,6 +18,7 @@ mod wire_interaction;
 mod wire_message;
 mod wire_monetization;
 mod wire_resource;
+mod wire_social;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 

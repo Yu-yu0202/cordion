@@ -10,9 +10,60 @@
 
 //! Outgoing REST request payloads.
 //!
-//! Payloads serialize with Serde. Fields backed by [`Cow`](std::borrow::Cow)
-//! can borrow strings, slices, and resources or own them when needed.
-//! See [`crate::request`] for available endpoint methods.
+//! These types model the body documented for an endpoint. They implement
+//! `serde::Serialize` and can be used to build JSON independently of the
+//! client. Routes, query parameters, headers, and request execution are
+//! separate from the body.
+//!
+//! # Choosing a body
+//!
+//! | Use case | Modules |
+//! | - | - |
+//! | Channels, threads, permissions, and invitations | [`channel`], [`invite`] |
+//! | Messages, webhooks, and interaction responses | [`message`], [`webhook`], [`interaction`] |
+//! | Guild management and members' voice states | [`guild`], [`auto_moderation`], [`voice`] |
+//! | Applications and commands | [`application`], [`application_command`] |
+//! | Users, emoji, and stickers | [`user`], [`emoji`], [`sticker`] |
+//! | Entitlements and Discord Social SDK | [`monetization`], [`social`] |
+//!
+//! Look up the type for the endpoint and operation you are calling, even where
+//! fields have the same name. For example, message creation and editing handle
+//! unset fields differently. See [`crate::request`] for the endpoint methods
+//! available on the client.
+//!
+//! # Borrowing fields and representing empty values
+//!
+//! Fields backed by [`Cow`](std::borrow::Cow) can borrow a `&str`, a slice, or
+//! an existing model value. They can also take ownership of an input when you
+//! need the payload to outlive the original borrow. Borrowing avoids copying
+//! that input before serialization; JSON encoding still produces output bytes.
+//!
+//! Depending on the field, `None` either omits the key or writes it as `null`.
+//! An empty collection writes `[]` or `{}` when explicitly supplied. These
+//! representations can have different effects, such as preserving a value,
+//! clearing it, or replacing a list. Check the field documentation before
+//! building an update payload.
+//!
+//! ```
+//! use cordion_http::payload::{channel::VoiceStatusPayload, webhook::EditWebhookMessagePayload};
+//! use serde_json::{json, to_value};
+//!
+//! # fn main() -> serde_json::Result<()> {
+//! let text = String::from("The event has started");
+//! let edit = EditWebhookMessagePayload {
+//!     content: Some(text.as_str().into()),
+//!     ..EditWebhookMessagePayload::default()
+//! };
+//! assert_eq!(to_value(edit)?, json!({"content": "The event has started"}));
+//! assert_eq!(to_value(VoiceStatusPayload::default())?, json!({"status": null}));
+//! # Ok(())
+//! # }
+//! ```
+//!
+//! A serializable body is not necessarily accepted by Discord. Permissions,
+//! required combinations of fields, and limits such as string lengths still
+//! apply. Multipart file contents are supplied separately from their JSON
+//! metadata; see [`crate::multipart`].
 
 pub mod application;
 pub mod application_command;
@@ -24,6 +75,7 @@ pub mod interaction;
 pub mod invite;
 pub mod message;
 pub mod monetization;
+pub mod social;
 pub mod sticker;
 pub mod user;
 pub mod voice;
