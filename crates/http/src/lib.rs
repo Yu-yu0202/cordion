@@ -40,3 +40,8 @@
 //!
 //! See [Discord's API documentation](https://docs.discord.com/developers) for
 //! the authoritative endpoint definitions and behavior.
+
+pub mod client;
+pub mod multipart;
+pub mod rate_limiter;
+mod route;

@@ -7,5 +7,20 @@ license.workspace = true
 [dependencies]
 cordion-model.workspace = true
 
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+tokio = { workspace = true, features = ["sync", "time"] }
+
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls", "http2", "json", "multipart", "gzip", "system-proxy", "query", "stream"] }
+
+sealed = "0.7.0"
+percent-encoding = "2.3.2"
+tokio-util = { version = "0.7.20", features = ["io"] }
+
 [lints]
 workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt", "test-util", "net", "io-util"] }
