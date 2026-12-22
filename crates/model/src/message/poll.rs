@@ -14,15 +14,9 @@
 //! the question and each answer, and the [`PollLayoutType`] of its layout.
 //! [`PollAnswerCount`] models the vote count of one answer.
 //!
-//! [`PollCreateRequest`] is the request shape carried in interaction callback
-//! message data; it takes [`duration`](PollCreateRequest::duration) instead of
-//! the response's `expiry`.
-//!
-//! See [Discord's poll object][object] and [Discord's poll create request
-//! object][request] for details.
+//! See [Discord's poll object][object] for details.
 //!
 //! [object]: https://docs.discord.com/developers/resources/poll#poll-object
-//! [request]: https://docs.discord.com/developers/resources/poll#poll-create-request-object
 
 use std::time::SystemTime;
 
@@ -161,44 +155,6 @@ pub struct PollAnswerCount {
 
     /// Whether the current user voted for the answer.
     pub me_voted: bool,
-}
-
-/// A poll in an interaction callback's message data.
-///
-/// This is the request shape: it carries
-/// [`duration`](Self::duration) instead of the response's `expiry`.
-/// Optional fields are omitted during serialization when `None`.
-///
-/// See [Discord's poll create request object][object] for details.
-///
-/// [object]: https://docs.discord.com/developers/resources/poll#poll-create-request-object
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct PollCreateRequest {
-    /// The poll question.
-    pub question: PollMedia,
-
-    /// The available answers, up to ten.
-    pub answers: Vec<PollAnswer>,
-
-    /// How long the poll stays open, in hours.
-    ///
-    /// Discord defaults this to 24 and caps it at 32 days.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duration: Option<u16>,
-
-    /// Whether users can select multiple answers.
-    ///
-    /// Discord defaults this to `false`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allow_multiselect: Option<bool>,
-
-    /// The poll's layout, serialized as `layout_type`.
-    #[serde(
-        rename = "layout_type",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub layout_type: Option<PollLayoutType>,
 }
 
 /// The response of `GET /channels/{channel.id}/polls/{message.id}/answers/{answer_id}`.

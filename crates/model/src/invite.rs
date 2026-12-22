@@ -23,11 +23,11 @@ use std::time::SystemTime;
 use bitflags::bitflags;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use crate::application::{ApplicationId, PartialApplication};
+use crate::application::PartialApplication;
 use crate::channel::PartialChannel;
 use crate::guild::{GuildScheduledEvent, InviteGuild};
-use crate::role::{PartialRole, RoleId};
-use crate::user::{User, UserId};
+use crate::role::PartialRole;
+use crate::user::User;
 
 /// The type of an [`Invite`].
 ///
@@ -311,102 +311,6 @@ pub struct TargetUsersJobStatus {
     /// The failure reason, or `None` when the job did not fail.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error_message: Option<String>,
-}
-
-/// The body of `POST /channels/{channel.id}/invites`.
-///
-/// All fields are optional and are omitted during serialization when `None`.
-/// Discord still requires a JSON body, so a request that changes nothing must
-/// be sent as `{}`.
-///
-/// `target_users_file` and `payload_json` are not modeled because Discord
-/// documents them as `multipart/form-data` parameters rather than JSON body
-/// fields; [`target_user_ids`](Self::target_user_ids) is the JSON-representable
-/// equivalent and the two are mutually exclusive.
-///
-/// See [Discord's create channel invite endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/channel#create-channel-invite
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Default)]
-pub struct CreateChannelInviteRequest {
-    /// The duration in seconds before the invite expires; `0` never expires.
-    ///
-    /// Discord accepts 0 through 604800 and defaults to 86400.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_age: Option<u32>,
-
-    /// The maximum number of uses; `0` means unlimited.
-    ///
-    /// Discord accepts 0 through 100 and defaults to 0.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_uses: Option<u8>,
-
-    /// Whether the invite only grants temporary membership.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub temporary: Option<bool>,
-
-    /// Whether a new invite code should be generated instead of reusing a
-    /// similar one.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub unique: Option<bool>,
-
-    /// The target type of this voice channel invite.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_type: Option<InviteTargetType>,
-
-    /// The ID of the user whose stream to display.
-    ///
-    /// Required when [`target_type`](Self::target_type) is
-    /// [`InviteTargetType::STREAM`], and the user must be streaming in the
-    /// channel.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_user_id: Option<UserId>,
-
-    /// The ID of the embedded application to open.
-    ///
-    /// Required when [`target_type`](Self::target_type) is
-    /// [`InviteTargetType::EMBEDDED_APPLICATION`], and the application must
-    /// have the `EMBEDDED` flag.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_application_id: Option<ApplicationId>,
-
-    /// The IDs of the users allowed to see and accept the invite.
-    ///
-    /// Discord accepts up to 1000 IDs and rejects this field when a
-    /// `target_users_file` is uploaded instead.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub target_user_ids: Option<Vec<UserId>>,
-
-    /// The IDs of the roles granted to users who accept the invite.
-    ///
-    /// Requires the `MANAGE_ROLES` permission, and the roles cannot carry
-    /// permissions above the sender's.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub role_ids: Option<Vec<RoleId>>,
-}
-
-/// The body of `POST /invites/{invite.code}/target-users/bulk-add`.
-///
-/// Adds target users to an existing invite. See [Discord's bulk-add target
-/// users endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/invite#bulk-add-target-users
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct BulkAddInviteTargetUsersRequest {
-    /// The IDs of the users to add, at most 1000.
-    pub user_ids: Vec<UserId>,
-}
-
-/// The body of `POST /invites/{invite.code}/target-users/bulk-delete`.
-///
-/// Removes target users from an existing invite. See [Discord's bulk-delete
-/// target users endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/invite#bulk-delete-target-users
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct BulkDeleteInviteTargetUsersRequest {
-    /// The IDs of the users to remove, at most 1000.
-    pub user_ids: Vec<UserId>,
 }
 
 /// A partial invite returned by `GET /guilds/{guild.id}/vanity-url`.

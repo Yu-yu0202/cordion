@@ -24,14 +24,14 @@
 //! - Timestamps are ISO 8601 strings exposed as [`std::time::SystemTime`].
 //! - Values Discord may extend, such as enum-like integers and bitfields, keep
 //!   the unrecognized value instead of failing to decode.
-//! - Request and response payloads whose shape differs from a resource object
-//!   get their own type in the owning resource's module, named after the
-//!   endpoint they belong to.
+//! - Response bodies whose shape differs from a resource object live in the
+//!   owning resource's module. Outgoing REST body types are in
+//!   `cordion_http::payload` as they are migrated.
 //!
 //! # Module map
 //!
 //! Resources Discord documents as objects live in the module named after that
-//! resource. Related objects, partial variants, flags, and the request and
+//! resource. Related objects, partial variants, flags, and
 //! response payloads of that resource's endpoints live in submodules of it and
 //! are re-exported at the module root, so `cordion_model::<resource>::Type` is
 //! the path to remember.

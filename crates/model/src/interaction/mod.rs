@@ -9,8 +9,7 @@
 
 //! Interaction models.
 //!
-//! [`Interaction`] models the payload Discord sends for an interaction and
-//! [`InteractionResponse`] models the callback an application sends back.
+//! [`Interaction`] models the payload Discord sends for an interaction.
 //! Interaction data is selected by the interaction type: application command
 //! data, message component data, or modal submit data. Unknown data shapes and
 //! metadata for future interaction types are retained as JSON values.
@@ -24,7 +23,6 @@
 
 pub mod callback;
 mod data;
-mod request;
 mod response;
 
 pub use callback::{
@@ -39,11 +37,7 @@ pub use data::{
     MessageComponentInteractionMetadata, MessageInteraction, MessageInteractionMetadata,
     ModalSubmitData, ModalSubmitInteractionMetadata, ResolvedData,
 };
-pub use request::{CreateFollowupMessageRequest, EditFollowupMessageRequest};
-pub use response::{
-    InteractionCallbackData, InteractionCallbackMessage, InteractionCallbackType,
-    InteractionResponse,
-};
+pub use response::InteractionCallbackType;
 use serde::{Deserialize, Serialize};
 
 use crate::application::ApplicationId;

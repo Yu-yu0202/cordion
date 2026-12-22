@@ -11,10 +11,7 @@
 //!
 //! `POST /interactions/{interaction.id}/{interaction.token}/callback` returns
 //! `204 No Content` unless the `with_response` query parameter is `true`, in
-//! which case it returns an [`InteractionCallbackResponse`]. These types model
-//! that response, which is the receive side of the callback: the application
-//! sends an [`InteractionResponse`](super::InteractionResponse) and Discord
-//! reports what it created.
+//! which case it returns an [`InteractionCallbackResponse`].
 //!
 //! See [Discord's interaction callback response object][response] for details.
 //!

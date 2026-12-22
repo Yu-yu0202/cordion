@@ -30,9 +30,8 @@ use cordion_model::event::gateway::{AutoModerationActionExecution, InviteCreate}
 use cordion_model::guild::{Guild, GuildAgeRestrictionLevel, GuildFeature, VerificationLevel};
 use cordion_model::id::Id;
 use cordion_model::invite::{
-    BulkAddInviteTargetUsersRequest, BulkDeleteInviteTargetUsersRequest,
-    CreateChannelInviteRequest, GuildInviteFlags, Invite, InviteTargetType, InviteType,
-    InviteWithMetadata, PartialInvite, TargetUsersJobStatus, TargetUsersJobStatusCode,
+    GuildInviteFlags, Invite, InviteTargetType, InviteType, InviteWithMetadata, PartialInvite,
+    TargetUsersJobStatus, TargetUsersJobStatusCode,
 };
 use cordion_model::permission::Permission;
 use cordion_model::role::{Role, RoleColors, RoleFlags, RoleTags};
@@ -47,10 +46,7 @@ use cordion_model::user::{
 use cordion_model::voice::{
     ModifyCurrentUserVoiceStateRequest, ModifyUserVoiceStateRequest, VoiceRegion, VoiceState,
 };
-use cordion_model::webhook::{
-    EditWebhookMessageRequest, ModifyWebhookRequest, ModifyWebhookWithTokenRequest, Webhook,
-    WebhookType,
-};
+use cordion_model::webhook::{Webhook, WebhookType};
 use serde_json::{Value, json};
 use wire_common::*;
 
@@ -1763,119 +1759,9 @@ fn activity_buttons_are_received_labels() {
     assert_eq!(without_buttons.buttons, None);
 }
 
-/// Tests that webhook modification bodies omit absent fields and accept a
-/// channel move.
+/// Tests the target users job status response.
 #[test]
-fn webhook_modification_requests_omit_absent_fields() {
-    assert_eq!(
-        serde_json::to_value(ModifyWebhookRequest::default()).unwrap(),
-        serde_json::json!({})
-    );
-    assert_eq!(
-        serde_json::to_value(ModifyWebhookWithTokenRequest::default()).unwrap(),
-        serde_json::json!({})
-    );
-
-    let modify: ModifyWebhookRequest = serde_json::from_str(
-        r#"{
-            "name": "Spooky Webhook",
-            "avatar": "data:image/png;base64,BASE64",
-            "channel_id": "41771983423143937"
-        }"#,
-    )
-    .unwrap();
-
-    assert_eq!(modify.name.as_deref(), Some("Spooky Webhook"));
-    assert_eq!(modify.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
-    assert_eq!(modify.channel_id.unwrap().get(), 41_771_983_423_143_937);
-
-    let value = serde_json::to_value(&modify).unwrap();
-    assert_eq!(value["name"], "Spooky Webhook");
-    assert_eq!(value["channel_id"], "41771983423143937");
-
-    let token: ModifyWebhookWithTokenRequest =
-        serde_json::from_str(r#"{"name": "Renamed"}"#).unwrap();
-    assert_eq!(token.name.as_deref(), Some("Renamed"));
-    assert!(token.avatar.is_none());
-}
-
-/// Tests the edit webhook message body.
-#[test]
-fn edit_webhook_message_request_matches_documented_fields() {
-    let request: EditWebhookMessageRequest = serde_json::from_str(
-        r#"{
-            "content": "updated",
-            "embeds": [],
-            "flags": 4,
-            "components": [],
-            "attachments": []
-        }"#,
-    )
-    .unwrap();
-
-    assert_eq!(request.content.as_deref(), Some("updated"));
-    assert_eq!(request.flags.unwrap().bits(), 4);
-    assert!(request.allowed_mentions.is_none());
-
-    let value = serde_json::to_value(&request).unwrap();
-    assert_eq!(value["content"], "updated");
-    assert_eq!(value["flags"], 4);
-    assert!(value.get("username").is_none());
-    assert!(value.get("poll").is_none() || value["poll"].is_null());
-}
-
-/// Tests the channel invite request, including the extended target fields.
-#[test]
-fn create_channel_invite_matches_documented_fields() {
-    let request: CreateChannelInviteRequest = serde_json::from_str(
-        r#"{
-            "max_age": 3600,
-            "max_uses": 10,
-            "temporary": false,
-            "unique": true,
-            "target_type": 2,
-            "target_user_id": "41771983429993000",
-            "target_application_id": "172150183260323840",
-            "target_user_ids": ["41771983429993000", "41771983429993001"],
-            "role_ids": ["41771983429993002"]
-        }"#,
-    )
-    .unwrap();
-
-    assert_eq!(request.max_age, Some(3600));
-    assert_eq!(request.max_uses, Some(10));
-    assert_eq!(request.temporary, Some(false));
-    assert_eq!(request.unique, Some(true));
-    assert_eq!(request.target_type, Some(InviteTargetType::EMBEDDED_APPLICATION));
-    assert_eq!(request.target_user_ids.as_ref().unwrap().len(), 2);
-    assert_eq!(request.role_ids.as_ref().unwrap().len(), 1);
-
-    let value = serde_json::to_value(&request).unwrap();
-    assert_eq!(value["max_age"], 3600);
-    assert_eq!(value["target_type"], 2);
-    assert_eq!(value["target_application_id"], "172150183260323840");
-    assert_eq!(value["target_user_ids"][1], "41771983429993001");
-    assert_eq!(value["role_ids"][0], "41771983429993002");
-
-    let empty: CreateChannelInviteRequest = serde_json::from_str("{}").unwrap();
-    assert_eq!(serde_json::to_value(&empty).unwrap(), serde_json::json!({}));
-}
-
-/// Tests the target users bulk endpoints and job status response.
-#[test]
-fn invite_target_users_requests_match_documented_fields() {
-    let add: BulkAddInviteTargetUsersRequest =
-        serde_json::from_str(r#"{"user_ids": ["41771983429993000"]}"#).unwrap();
-    assert_eq!(add.user_ids.len(), 1);
-    assert_eq!(
-        serde_json::to_value(&add).unwrap(),
-        serde_json::json!({"user_ids": ["41771983429993000"]})
-    );
-
-    let delete: BulkDeleteInviteTargetUsersRequest =
-        serde_json::from_str(r#"{"user_ids": ["41771983429993000"]}"#).unwrap();
-    assert_eq!(delete.user_ids.len(), 1);
-
+fn invite_target_users_job_status_matches_documented_fields() {
     let job: TargetUsersJobStatus = serde_json::from_str(
         r#"{
             "status": 2,
@@ -2126,28 +2012,6 @@ use cordion_model::monetization::sku::Sku;
 use cordion_model::permission::PermissionsResponse;
 use cordion_model::sticker::ModifyGuildStickerRequest;
 use cordion_model::user::ModifyCurrentUserRequest;
-use cordion_model::webhook::CreateWebhookRequest;
-
-/// Tests the create webhook request body.
-#[test]
-fn create_webhook_request_matches_documented_fields() {
-    let request: CreateWebhookRequest = serde_json::from_str(
-        r#"{"name": "Test Webhook", "avatar": "data:image/png;base64,BASE64"}"#,
-    )
-    .unwrap();
-
-    assert_eq!(request.name.as_deref(), Some("Test Webhook"));
-    assert_eq!(request.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
-    assert_eq!(
-        serde_json::to_value(&request).unwrap(),
-        serde_json::json!({"name": "Test Webhook", "avatar": "data:image/png;base64,BASE64"})
-    );
-
-    assert_eq!(
-        serde_json::to_value(CreateWebhookRequest { name: None, avatar: None }).unwrap(),
-        serde_json::json!({})
-    );
-}
 
 /// Tests the computed permissions response.
 #[test]

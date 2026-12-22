@@ -14,22 +14,14 @@
 //! during serialization. The `CONTAINS_*` flags may be added after the message
 //! is sent when content scanning runs.
 //!
-//! [`AttachmentRequest`] and [`AttachmentRequestId`] model the attachment
-//! request structure used in message create and edit request bodies, which
-//! unlike [`Attachment`] omits server-populated URLs and metadata.
-//!
-//! See [Discord's attachment object][object] and [Discord's attachment request
-//! structure][request] for details.
+//! See [Discord's attachment object][object] for details.
 //!
 //! [object]: https://docs.discord.com/developers/resources/message#attachment-object
-//! [request]: https://docs.discord.com/developers/resources/message#attachment-object-attachment-request-structure
 
-use std::str::FromStr as _;
 use std::time::SystemTime;
 
 use bitflags::bitflags;
 use cordion_macro::IdTarget;
-use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::application::PartialApplication;
@@ -193,93 +185,4 @@ impl<'de> Deserialize<'de> for AttachmentFlags {
     {
         Ok(Self::from_bits_retain(u64::deserialize(deserializer)?))
     }
-}
-
-/// The identifier of an attachment in a message create or edit request.
-///
-/// Discord accepts either the snowflake of an existing attachment (as a
-/// string) or the numeric index of a newly uploaded file matching `files[n]`.
-/// The two representations are kept distinct because the numeric form is not a
-/// snowflake.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum AttachmentRequestId {
-    /// An existing attachment's snowflake ID.
-    Snowflake(AttachmentId),
-
-    /// The index of a newly uploaded file.
-    Index(u64),
-}
-
-impl Serialize for AttachmentRequestId {
-    #[inline]
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: Serializer,
-    {
-        match self {
-            Self::Snowflake(id) => id.serialize(serializer),
-            Self::Index(index) => serializer.serialize_u64(*index),
-        }
-    }
-}
-
-impl<'de> Deserialize<'de> for AttachmentRequestId {
-    #[inline]
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: Deserializer<'de>,
-    {
-        #[derive(Deserialize)]
-        #[serde(untagged)]
-        enum Repr {
-            Snowflake(String),
-            Index(u64),
-        }
-
-        match Repr::deserialize(deserializer)? {
-            Repr::Snowflake(value) => {
-                AttachmentId::from_str(&value).map(Self::Snowflake).map_err(D::Error::custom)
-            },
-            Repr::Index(index) => Ok(Self::Index(index)),
-        }
-    }
-}
-
-/// An attachment in a message create or edit request.
-///
-/// Unlike [`Attachment`], this request shape omits server-populated URLs and
-/// metadata and adds [`is_spoiler`](Self::is_spoiler). Optional fields are
-/// omitted during serialization when `None`.
-///
-/// See [Discord's attachment request structure][request] for details.
-///
-/// [request]: https://docs.discord.com/developers/resources/message#attachment-object-attachment-request-structure
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
-pub struct AttachmentRequest {
-    /// The existing attachment's snowflake or a new upload's index.
-    pub id: AttachmentRequestId,
-
-    /// The file's name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub filename: Option<String>,
-
-    /// The file's title.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-
-    /// The file's description or alt text.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-
-    /// The audio or video duration, required for voice messages.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub duration_secs: Option<f64>,
-
-    /// A base64-encoded waveform, required for voice messages.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub waveform: Option<String>,
-
-    /// Whether the attachment should be marked as a spoiler.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub is_spoiler: Option<bool>,
 }

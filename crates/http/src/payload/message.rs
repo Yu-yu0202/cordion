@@ -7,35 +7,35 @@
  * https://mozilla.org/MPL/2.0/.
  */
 
-//! Request bodies for the message endpoints.
+//! Payloads for message endpoints.
 //!
-//! [`CreateMessageRequest`] is the body of `POST
-//! /channels/{channel.id}/messages`, [`EditMessageRequest`] the body of `PATCH
-//! /channels/{channel.id}/messages/{message.id}`, and
-//! [`BulkDeleteMessagesRequest`] the body of `POST
-//! /channels/{channel.id}/messages/bulk-delete`.
+//! [`CreateMessagePayload`] omits unset fields. [`EditMessagePayload`] sends
+//! `null` for unset fields and therefore cannot express a patch that leaves
+//! those keys absent. [`BulkDeleteMessagesPayload`] carries IDs rather than
+//! message objects.
 //!
-//! The `files[n]` contents and the `payload_json` form field belong to a
-//! `multipart/form-data` body, which these JSON models do not carry; the
-//! attachment metadata carried alongside the files is modeled by
-//! [`AttachmentRequest`](crate::message::AttachmentRequest).
-//!
-//! See [Discord's create message endpoint][create], [Discord's edit message
-//! endpoint][edit], and [Discord's bulk delete messages endpoint][delete] for
-//! details.
-//!
-//! [create]: https://docs.discord.com/developers/resources/message#create-message
-//! [edit]: https://docs.discord.com/developers/resources/message#edit-message
-//! [delete]: https://docs.discord.com/developers/resources/message#bulk-delete-messages
+//! Multipart uploads send the file contents separately from the JSON body.
+//! The [`attachment`] module models the metadata carried in that JSON.
+//! Use [`mentions`] to control mention parsing and [`poll`] to attach a new
+//! poll. The returned message is modeled by
+//! [`Message`](cordion_model::message::Message).
 
-use serde::{Deserialize, Serialize};
+pub mod attachment;
+pub mod mentions;
+pub mod poll;
 
-use crate::component::Component;
-use crate::message::{
-    AllowedMentions, AttachmentRequest, Embed, MessageFlags, MessageId, MessageNonce,
-    MessageReference, PollCreateRequest, SharedClientTheme,
+use std::borrow::Cow;
+
+use cordion_model::component::Component;
+use cordion_model::message::{
+    Embed, MessageFlags, MessageId, MessageNonce, MessageReference, SharedClientTheme,
 };
-use crate::sticker::StickerId;
+use cordion_model::sticker::StickerId;
+use serde::Serialize;
+
+use crate::payload::message::attachment::AttachmentRequest;
+use crate::payload::message::mentions::AllowedMentions;
+use crate::payload::message::poll::PollCreatePayload;
 
 /// The body of `POST /channels/{channel.id}/messages`.
 ///
@@ -53,13 +53,14 @@ use crate::sticker::StickerId;
 /// See [Discord's create message endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/message#create-message
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
-pub struct CreateMessageRequest {
+#[derive(Clone, PartialEq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct CreateMessagePayload<'a> {
     /// The message's contents, up to 2000 characters.
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub content: Option<String>,
+    pub content: Option<Cow<'a, str>>,
 
     /// A value used to verify the message was sent, up to 25 characters.
     ///
@@ -77,31 +78,31 @@ pub struct CreateMessageRequest {
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub embeds: Option<Vec<Embed>>,
+    pub embeds: Option<Cow<'a, [Embed]>>,
 
     /// Mention restrictions for the message.
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub allowed_mentions: Option<AllowedMentions>,
+    pub allowed_mentions: Option<Cow<'a, AllowedMentions<'a>>>,
 
     /// The reference that makes this message a reply or a forward.
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub message_reference: Option<MessageReference>,
+    pub message_reference: Option<Cow<'a, MessageReference>>,
 
     /// The message's components.
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub components: Option<Vec<Component>>,
+    pub components: Option<Cow<'a, [Component]>>,
 
     /// The IDs of up to three guild stickers to send with the message.
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub sticker_ids: Option<Vec<StickerId>>,
+    pub sticker_ids: Option<Cow<'a, [StickerId]>>,
 
     /// Metadata for the attachments sent with the message.
     ///
@@ -109,7 +110,7 @@ pub struct CreateMessageRequest {
     /// this JSON model does not carry. Optional; omitted from the request when
     /// `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub attachments: Option<Vec<AttachmentRequest>>,
+    pub attachments: Option<Cow<'a, [AttachmentRequest<'a>]>>,
 
     /// The message's flags.
     ///
@@ -133,42 +134,47 @@ pub struct CreateMessageRequest {
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub poll: Option<PollCreateRequest>,
+    pub poll: Option<PollCreatePayload<'a>>,
 
     /// The custom client-side theme to share with the message.
     ///
     /// Optional; omitted from the request when `None`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub shared_client_theme: Option<SharedClientTheme>,
+    pub shared_client_theme: Option<Cow<'a, SharedClientTheme>>,
 }
 
 /// The body of `PATCH /channels/{channel.id}/messages/{message.id}`.
 ///
-/// Discord documents every parameter of this endpoint as optional and nullable,
-/// and only the original author may edit `content`, `embeds`, `flags`, and
-/// `components`. A nullable field serializes as `null` when `None`: that resets
-/// the value, which is how the `IS_COMPONENTS_V2` layout requires
-/// [`content`](Self::content) to be cleared and [`embeds`](Self::embeds) to be
-/// emptied. The `files[n]` contents and the `payload_json` form field belong to
-/// a `multipart/form-data` body, which this JSON model does not carry.
+/// Discord documents every parameter as optional and nullable. This type
+/// always sends each field: `None` writes `null`, and `Some` containing an
+/// empty collection writes `[]`. For example, when switching to
+/// `IS_COMPONENTS_V2`, clear [`content`](Self::content) with `None` and send an
+/// empty list for [`embeds`](Self::embeds) if the message had embeds.
+///
+/// The author can edit content, embeds, flags, and components. Other users can
+/// only edit flags, and need `MANAGE_MESSAGES` in the channel. Include any
+/// desired mention restrictions again when editing content; Discord does not
+/// reuse the ones from message creation. `files[n]` and `payload_json` are
+/// multipart form fields, separate from this JSON body.
 ///
 /// See [Discord's edit message endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/message#edit-message
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
-pub struct EditMessageRequest {
+#[derive(Clone, PartialEq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct EditMessagePayload<'a> {
     /// The message's contents, up to 2000 characters.
     ///
     /// Nullable: `None` is serialized as `null`, which clears the content.
     #[serde(default)]
-    pub content: Option<String>,
+    pub content: Option<Cow<'a, str>>,
 
     /// The message's `rich` embeds, up to ten.
     ///
     /// Nullable: `None` is serialized as `null`; send an empty vector to clear
     /// the embeds of a message that uses the `IS_COMPONENTS_V2` layout.
     #[serde(default)]
-    pub embeds: Option<Vec<Embed>>,
+    pub embeds: Option<Cow<'a, [Embed]>>,
 
     /// The message's flags.
     ///
@@ -182,23 +188,23 @@ pub struct EditMessageRequest {
     ///
     /// Nullable: `None` is serialized as `null`.
     #[serde(default)]
-    pub allowed_mentions: Option<AllowedMentions>,
+    pub allowed_mentions: Option<Cow<'a, AllowedMentions<'a>>>,
 
     /// The message's components.
     ///
     /// Nullable: `None` is serialized as `null`.
     #[serde(default)]
-    pub components: Option<Vec<Component>>,
+    pub components: Option<Cow<'a, [Component]>>,
 
     /// The attachments the message should keep after the edit, with their
     /// metadata.
     ///
-    /// Discord requires the array to list both retained and newly uploaded
-    /// attachments. The files themselves are uploaded as `multipart/form-data`
-    /// parts, which this JSON model does not carry. Nullable: `None` is
-    /// serialized as `null`.
+    /// On API v10, when you send an attachment array, list both the retained
+    /// attachments and any new uploads. An empty array retains no attachments.
+    /// Nullable: `None` serializes as `null`. The files themselves are sent
+    /// as multipart parts.
     #[serde(default)]
-    pub attachments: Option<Vec<AttachmentRequest>>,
+    pub attachments: Option<Cow<'a, [AttachmentRequest<'a>]>>,
 }
 
 /// The body of `POST /channels/{channel.id}/messages/bulk-delete`.
@@ -210,8 +216,9 @@ pub struct EditMessageRequest {
 /// See [Discord's bulk delete messages endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/message#bulk-delete-messages
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct BulkDeleteMessagesRequest {
+#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct BulkDeleteMessagesPayload<'a> {
     /// The IDs of the messages to delete, at least 2 and at most 100.
-    pub messages: Vec<MessageId>,
+    pub messages: Cow<'a, [MessageId]>,
 }

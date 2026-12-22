@@ -43,5 +43,6 @@
 
 pub mod client;
 pub mod multipart;
+pub mod payload;
 pub mod rate_limiter;
 mod route;

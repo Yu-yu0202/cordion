@@ -11,13 +11,10 @@
 //!
 //! [`Message`] models the message object returned by REST endpoints and Gateway
 //! events, including components, embeds, attachments, polls, references, and
-//! interaction metadata. The object is frequently delivered with fields reduced
-//! or omitted when the application lacks the `MESSAGE_CONTENT` privileged
-//! intent; in that case `content`, `embeds`, `attachments`, and `components`
-//! are empty and `poll` is absent. The channel pins endpoint response is
-//! modeled by [`GetChannelPinsResponse`], and the JSON bodies of the message
-//! endpoints by [`CreateMessageRequest`], [`EditMessageRequest`], and
-//! [`BulkDeleteMessagesRequest`].
+//! interaction metadata. When the application lacks the `MESSAGE_CONTENT`
+//! privileged intent, these payloads can have empty `content`, `embeds`,
+//! `attachments`, and `components` fields and omit `poll`.
+//! [`GetChannelPinsResponse`] models the channel pins endpoint response.
 //!
 //! See [Discord's message resource][resource] for details.
 //!
@@ -29,13 +26,10 @@ mod misc;
 mod poll;
 mod reaction;
 mod reference;
-mod request;
 
 use std::time::SystemTime;
 
-pub use attachment::{
-    Attachment, AttachmentFlags, AttachmentId, AttachmentRequest, AttachmentRequestId,
-};
+pub use attachment::{Attachment, AttachmentFlags, AttachmentId};
 use bitflags::bitflags;
 use cordion_macro::IdTarget;
 pub use embed::{
@@ -43,16 +37,14 @@ pub use embed::{
     EmbedProvider, EmbedVideo,
 };
 pub use misc::{
-    AllowedMentionType, AllowedMentions, BaseTheme, ChannelMention, MessageActivity,
-    MessageActivityType, MessageCall, RoleSubscriptionData, SharedClientTheme,
+    BaseTheme, ChannelMention, MessageActivity, MessageActivityType, MessageCall,
+    RoleSubscriptionData, SharedClientTheme,
 };
 pub use poll::{
-    Poll, PollAnswer, PollAnswerCount, PollAnswerVoters, PollCreateRequest, PollLayoutType,
-    PollMedia, PollResults,
+    Poll, PollAnswer, PollAnswerCount, PollAnswerVoters, PollLayoutType, PollMedia, PollResults,
 };
 pub use reaction::{Reaction, ReactionCountDetails};
 pub use reference::{MessageReference, MessageReferenceType, MessageSnapshot, PartialMessage};
-pub use request::{BulkDeleteMessagesRequest, CreateMessageRequest, EditMessageRequest};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use crate::application::{ApplicationId, PartialApplication};

@@ -14,16 +14,12 @@
 //! [`RoleSubscriptionData`] purchase data for role subscription messages, and
 //! [`SharedClientTheme`] a custom client-side theme, whose base mode is
 //! [`BaseTheme`].
-//!
 //! [`ChannelMention`] models a channel mentioned in a message.
-//! [`AllowedMentions`] and [`AllowedMentionType`] model the mention
-//! restrictions sent in message create and edit request bodies.
 //!
 //! See [Discord's message resource][resource] for details.
 //!
 //! [resource]: https://docs.discord.com/developers/resources/message
 
-use std::borrow::Cow;
 use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
@@ -31,7 +27,6 @@ use serde::{Deserialize, Serialize};
 use crate::channel::{ChannelId, ChannelType};
 use crate::guild::GuildId;
 use crate::monetization::sku::SkuId;
-use crate::role::RoleId;
 use crate::user::UserId;
 
 /// A message's Rich Presence activity.
@@ -202,68 +197,4 @@ pub struct ChannelMention {
 
     /// The channel's name.
     pub name: String,
-}
-
-/// Mention restrictions for a message.
-///
-/// [`parse`](Self::parse) is mutually exclusive with the explicit ID lists on
-/// the wire, though this type preserves whatever combination is received.
-/// Absent optional fields are omitted during serialization.
-///
-/// See [Discord's allowed mentions object][object] for details.
-///
-/// [object]: https://docs.discord.com/developers/resources/message#allowed-mentions-object
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug, Default)]
-pub struct AllowedMentions {
-    /// The mention types to parse from message content.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub parse: Option<Vec<AllowedMentionType>>,
-
-    /// IDs of roles that may be mentioned, up to 100.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub roles: Option<Vec<RoleId>>,
-
-    /// IDs of users that may be mentioned, up to 100.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub users: Option<Vec<UserId>>,
-
-    /// Whether a reply should mention the author of the replied-to message.
-    ///
-    /// Discord defaults this to `false`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub replied_user: Option<bool>,
-}
-
-/// A mention type understood by [`AllowedMentions::parse`].
-///
-/// Discord sends `"roles"`, `"users"`, or `"everyone"`. Unrecognized values
-/// are preserved when decoding.
-#[repr(transparent)]
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-#[serde(transparent)]
-pub struct AllowedMentionType(Cow<'static, str>);
-
-impl AllowedMentionType {
-    /// Role mentions.
-    pub const ROLES: Self = Self(Cow::Borrowed("roles"));
-
-    /// User mentions.
-    pub const USERS: Self = Self(Cow::Borrowed("users"));
-
-    /// `@everyone` and `@here` mentions.
-    pub const EVERYONE: Self = Self(Cow::Borrowed("everyone"));
-
-    /// Creates an owned mention type from any string-like value.
-    #[inline]
-    #[must_use]
-    pub fn new<T: Into<String>>(value: T) -> Self {
-        Self(Cow::Owned(value.into()))
-    }
-
-    /// Returns the mention type exactly as Discord sent it.
-    #[inline]
-    #[must_use]
-    pub fn as_str(&self) -> &str {
-        self.0.as_ref()
-    }
 }

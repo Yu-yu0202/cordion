@@ -15,47 +15,35 @@
 //! channels the current user cannot view may be sent with obfuscated metadata;
 //! only `id`, `type`, `position`, and `parent_id` can be relied on in that case.
 //! Check [`ChannelFlags::CHANNEL_OBFUSCATED`] rather than inspecting other
-//! fields. The JSON bodies of the channel endpoints are modeled by
-//! [`CreateGuildChannelRequest`], the [`ModifyGuildChannelRequest`] family,
-//! [`EditChannelPermissionsRequest`], and the thread creation requests such as
-//! [`StartThreadFromMessageRequest`].
+//! fields.
 //!
 //! See [Discord's channel resource][resource] for details.
 //!
 //! [resource]: https://docs.discord.com/developers/resources/channel
 
+mod archived_threads;
 mod default_reaction;
 mod flags;
 mod followed_channel;
 mod forum_tag;
 mod kind;
-mod modify;
 mod overwrite;
 mod partial;
-mod thread;
 mod thread_member;
 mod thread_metadata;
 
 use std::time::SystemTime;
 
+pub use archived_threads::ArchivedThreads;
 use cordion_macro::IdTarget;
 pub use default_reaction::DefaultReaction;
 pub use flags::ChannelFlags;
 pub use followed_channel::FollowedChannel;
 pub use forum_tag::{ForumTag, ForumTagId};
 pub use kind::{ChannelType, ForumLayout, SortOrderMode, VideoQualityMode};
-pub use modify::{
-    CreateGuildChannelRequest, EditChannelPermissionsRequest, FollowAnnouncementChannelRequest,
-    ModifyGroupDmChannelRequest, ModifyGuildChannelRequest, ModifyThreadChannelRequest,
-    SetVoiceChannelStatusRequest,
-};
 pub use overwrite::{Overwrite, OverwriteId, OverwriteTarget, OverwriteType};
 pub use partial::PartialChannel;
 use serde::{Deserialize, Serialize};
-pub use thread::{
-    ArchivedThreads, ForumAndMediaThreadMessageParams, StartThreadFromMessageRequest,
-    StartThreadInForumOrMediaThreadRequest, StartThreadWithoutMessageRequest,
-};
 pub use thread_member::ThreadMember;
 pub use thread_metadata::ThreadMetadata;
 
