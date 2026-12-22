@@ -11,10 +11,12 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod wire_application;
 mod wire_component;
 mod wire_guild;
 mod wire_interaction;
 mod wire_message;
+mod wire_monetization;
 mod wire_resource;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

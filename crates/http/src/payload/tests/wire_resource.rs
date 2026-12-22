@@ -8,22 +8,126 @@
  */
 
 use std::borrow::Cow;
+use std::time::{Duration, UNIX_EPOCH};
 
 use cordion_model::auto_moderation::{
     AutoModerationAction, AutoModerationActionMetadata, AutoModerationActionType,
     AutoModerationEventType, AutoModerationTriggerMetadata, AutoModerationTriggerType,
     KeywordPresetType,
 };
+use cordion_model::channel::Channel;
+use cordion_model::id::Id;
+use cordion_model::sticker::StickerPackList;
+use cordion_model::user::User;
 use serde_json::json;
 
 use super::{EVERYONE_ROLE, request_channel_id};
 use crate::payload::auto_moderation::{
     CreateAutoModerationRulePayload, ModifyAutoModerationRulePayload,
 };
+use crate::payload::emoji::{
+    CreateApplicationEmojiPayload, CreateGuildEmojiPayload, ModifyApplicationEmojiPayload,
+    ModifyGuildEmojiPayload,
+};
+use crate::payload::sticker::{CreateGuildStickerPayload, ModifyGuildStickerPayload};
+use crate::payload::user::{CreateDmPayload, CreateGroupDmPayload, ModifyCurrentUserPayload};
+use crate::payload::voice::{ModifyCurrentUserVoiceStatePayload, ModifyUserVoiceStatePayload};
 use crate::payload::webhook::{
     CreateWebhookPayload, EditWebhookMessagePayload, ModifyWebhookPayload,
     ModifyWebhookWithTokenPayload,
 };
+
+/// Tests the direct message and group DM request payloads.
+#[test]
+fn channel_dm_requests_match_documented_fields() {
+    let create_dm = CreateDmPayload {
+        recipient_id: Id::<User>::new(1_088_605_110_638_227_537),
+    };
+    assert_eq!(
+        serde_json::to_value(create_dm).unwrap(),
+        serde_json::json!({"recipient_id": "1088605110638227537"})
+    );
+
+    let create_group: CreateGroupDmPayload = serde_json::from_str(
+        r#"{
+            "access_tokens": ["token-a", "token-b"],
+            "nicks": {"41771983429993000": "Nelly"}
+        }"#,
+    )
+    .unwrap();
+    assert_eq!(create_group.access_tokens.len(), 2);
+    assert_eq!(create_group.nicks.as_ref().unwrap().len(), 1);
+
+    let value = serde_json::to_value(&create_group).unwrap();
+    assert_eq!(value["access_tokens"][1], "token-b");
+    assert_eq!(value["nicks"]["41771983429993000"], "Nelly");
+}
+
+/// Tests the voice state modification request payloads.
+#[test]
+fn voice_state_requests_match_documented_fields() {
+    let current: ModifyCurrentUserVoiceStatePayload =
+        serde_json::from_str(r#"{"channel_id": "96008815106887111", "suppress": false}"#).unwrap();
+    assert_eq!(current.channel_id.unwrap().get(), 96_008_815_106_887_111);
+    assert_eq!(current.suppress, Some(false));
+    assert!(current.request_to_speak_timestamp.is_none());
+    assert_eq!(
+        serde_json::to_value(current).unwrap(),
+        serde_json::json!({
+            "channel_id": "96008815106887111",
+            "suppress": false
+        })
+    );
+
+    let user = ModifyUserVoiceStatePayload { channel_id: None, suppress: Some(true) };
+    assert_eq!(serde_json::to_value(user).unwrap(), serde_json::json!({"suppress": true}));
+
+    let speaking = ModifyCurrentUserVoiceStatePayload {
+        channel_id: Some(Id::<Channel>::new(96_008_815_106_887_111)),
+        suppress: None,
+        request_to_speak_timestamp: Some(UNIX_EPOCH + Duration::from_secs(1_693_579_682)),
+    };
+    assert_eq!(
+        serde_json::to_value(speaking).unwrap()["request_to_speak_timestamp"],
+        "2023-09-01T14:48:02+00:00"
+    );
+}
+
+/// Tests the sticker pack list response and guild sticker creation request.
+#[test]
+fn sticker_pack_list_and_create_request_match_documented_fields() {
+    let list: StickerPackList = serde_json::from_str(
+        r#"{
+            "sticker_packs": [
+                {
+                    "id": "847199849233514549",
+                    "stickers": [],
+                    "name": "Wumpus Beyond",
+                    "sku_id": "847199849233514547",
+                    "cover_sticker_id": "749053689419006003",
+                    "description": "Say hello to Wumpus!",
+                    "banner_asset_id": "761773777976819732"
+                }
+            ]
+        }"#,
+    )
+    .unwrap();
+
+    assert_eq!(list.sticker_packs.len(), 1);
+    assert_eq!(list.sticker_packs[0].name, "Wumpus Beyond");
+    assert_eq!(list.sticker_packs[0].stickers.len(), 0);
+    let value = serde_json::to_value(&list).unwrap();
+    assert_eq!(value["sticker_packs"][0]["id"], "847199849233514549");
+
+    let create: CreateGuildStickerPayload = serde_json::from_str(
+        r#"{"name": "Wave", "description": "Wumpus waves hello", "tags": "wumpus, wave"}"#,
+    )
+    .unwrap();
+    assert_eq!(create.name, "Wave");
+    assert_eq!(create.tags, "wumpus, wave");
+    let value = serde_json::to_value(&create).unwrap();
+    assert_eq!(value["description"], "Wumpus waves hello");
+}
 
 /// Tests that webhook modification bodies omit absent fields and accept a
 /// channel move.
@@ -84,6 +188,81 @@ fn edit_webhook_message_request_matches_documented_fields() {
     assert_eq!(value["flags"], 4);
     assert!(value.get("username").is_none());
     assert!(value.get("poll").is_none() || value["poll"].is_null());
+}
+
+/// Tests that the emoji request bodies round-trip their documented fields,
+/// including the base64 128x128 image data.
+#[test]
+fn emoji_requests_round_trip_fields() {
+    let create = CreateGuildEmojiPayload {
+        name: Cow::Owned("LUL".to_string()),
+        image: Cow::Owned("data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string()),
+        roles: Some(Cow::Owned(vec![EVERYONE_ROLE])),
+    };
+    let value = serde_json::to_value(&create).unwrap();
+    assert_eq!(value["name"], "LUL");
+    assert_eq!(value["image"], "data:image/png;base64,aW1hZ2UtZGF0YQ==");
+    assert_eq!(value["roles"], json!(["41771983429993937"]));
+    let decoded: CreateGuildEmojiPayload = serde_json::from_value(value).unwrap();
+    assert_eq!(decoded, create);
+
+    let without_roles = CreateGuildEmojiPayload {
+        name: Cow::Owned("LUL".to_string()),
+        image: Cow::Owned("data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string()),
+        roles: None,
+    };
+    assert_eq!(
+        serde_json::to_value(&without_roles).unwrap(),
+        json!({"name": "LUL", "image": "data:image/png;base64,aW1hZ2UtZGF0YQ=="})
+    );
+    assert!(serde_json::from_str::<CreateGuildEmojiPayload>(r#"{"name": "LUL"}"#).is_err());
+
+    let modify = ModifyGuildEmojiPayload {
+        name: Some(Cow::Owned("LOL".to_string())),
+        roles: None,
+    };
+    let value = serde_json::to_value(&modify).unwrap();
+    assert_eq!(value["name"], "LOL");
+    assert!(value.get("roles").is_none());
+    let decoded: ModifyGuildEmojiPayload = serde_json::from_value(value).unwrap();
+    assert_eq!(decoded, modify);
+
+    let modify_roles = ModifyGuildEmojiPayload {
+        name: None,
+        roles: Some(Cow::Owned(vec![])),
+    };
+    assert_eq!(serde_json::to_value(&modify_roles).unwrap(), json!({"roles": []}));
+
+    let empty = ModifyGuildEmojiPayload { name: None, roles: None };
+    assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
+
+    let create_app = CreateApplicationEmojiPayload {
+        name: Cow::Owned("LUL".to_string()),
+        image: Cow::Owned("data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string()),
+    };
+    let value = serde_json::to_value(&create_app).unwrap();
+    assert_eq!(value["name"], "LUL");
+    assert_eq!(value["image"], "data:image/png;base64,aW1hZ2UtZGF0YQ==");
+    let decoded: CreateApplicationEmojiPayload = serde_json::from_value(value).unwrap();
+    assert_eq!(decoded, create_app);
+    assert!(
+        serde_json::from_str::<CreateApplicationEmojiPayload>(
+            r#"{"name": "LUL", "image": "data:image/png;base64,"}"#
+        )
+        .is_ok()
+    );
+
+    let modify_app = ModifyApplicationEmojiPayload {
+        name: Some(Cow::Owned("LOL".to_string())),
+    };
+    assert_eq!(serde_json::to_value(&modify_app).unwrap(), json!({"name": "LOL"}));
+    assert_eq!(
+        serde_json::from_str::<ModifyApplicationEmojiPayload>(r#"{"name": "LOL"}"#).unwrap(),
+        modify_app
+    );
+
+    let empty_app = ModifyApplicationEmojiPayload { name: None };
+    assert_eq!(serde_json::to_value(&empty_app).unwrap(), json!({}));
 }
 
 /// Tests that the Auto Moderation rule request bodies round-trip their
@@ -236,6 +415,62 @@ fn create_webhook_request_matches_documented_fields() {
 
     assert_eq!(
         serde_json::to_value(CreateWebhookPayload { name: None, avatar: None }).unwrap(),
+        serde_json::json!({})
+    );
+}
+
+/// Tests the modify guild sticker request body.
+#[test]
+fn modify_guild_sticker_request_matches_documented_fields() {
+    let request: ModifyGuildStickerPayload = serde_json::from_str(
+        r#"{"name": "Wave", "description": "Wumpus waves hello", "tags": "wumpus, wave"}"#,
+    )
+    .unwrap();
+
+    assert_eq!(request.name.as_deref(), Some("Wave"));
+    assert_eq!(request.tags.as_deref(), Some("wumpus, wave"));
+
+    assert_eq!(
+        serde_json::to_value(&request).unwrap(),
+        serde_json::json!({
+            "name": "Wave",
+            "description": "Wumpus waves hello",
+            "tags": "wumpus, wave"
+        })
+    );
+    assert_eq!(
+        serde_json::to_value(ModifyGuildStickerPayload {
+            name: None,
+            description: None,
+            tags: None,
+        })
+        .unwrap(),
+        serde_json::json!({})
+    );
+}
+
+/// Tests the modify current user request body.
+#[test]
+fn modify_current_user_request_matches_documented_fields() {
+    let request: ModifyCurrentUserPayload = serde_json::from_str(
+        r#"{"username": "new-name", "avatar": "data:image/png;base64,BASE64", "banner": null}"#,
+    )
+    .unwrap();
+
+    assert_eq!(request.username.as_deref(), Some("new-name"));
+    assert_eq!(request.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
+    assert!(request.banner.is_none());
+
+    let value = serde_json::to_value(&request).unwrap();
+    assert_eq!(value["username"], "new-name");
+    assert!(value.get("banner").is_none());
+    assert_eq!(
+        serde_json::to_value(ModifyCurrentUserPayload {
+            username: None,
+            avatar: None,
+            banner: None,
+        })
+        .unwrap(),
         serde_json::json!({})
     );
 }

@@ -27,8 +27,6 @@ mod premium_type;
 mod primary_guild;
 mod role_connection;
 
-use std::collections::BTreeMap;
-
 pub use avatar_decoration::AvatarDecorationData;
 pub use collectibles::Collectibles;
 pub use connection::{Connection, ConnectionService, ConnectionVisibility};
@@ -182,54 +180,4 @@ impl User {
     pub fn is_system(&self) -> bool {
         self.system.unwrap_or(false)
     }
-}
-
-/// The body of `POST /users/@me/channels` when opening a direct message.
-///
-/// See [Discord's create DM endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/user#create-dm
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct CreateDmRequest {
-    /// The user to open a direct message with.
-    pub recipient_id: UserId,
-}
-
-/// The body of `POST /users/@me/channels` when opening a group DM.
-///
-/// See [Discord's create group DM endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/user#create-group-dm
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct CreateGroupDmRequest {
-    /// The access tokens of users that granted the `gdm.join` scope.
-    pub access_tokens: Vec<String>,
-
-    /// The nicknames to assign, keyed by user ID.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub nicks: Option<BTreeMap<UserId, String>>,
-}
-
-/// The body of `PATCH /users/@me`.
-///
-/// All fields are optional and are omitted during serialization when `None`.
-/// [`avatar`](Self::avatar) and [`banner`](Self::banner) accept base64-encoded
-/// image data.
-///
-/// See [Discord's modify current user endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/user#modify-current-user
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct ModifyCurrentUserRequest {
-    /// The user's new username.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub username: Option<String>,
-
-    /// Image data for the user's new avatar.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub avatar: Option<String>,
-
-    /// Image data for the user's new banner.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub banner: Option<String>,
 }

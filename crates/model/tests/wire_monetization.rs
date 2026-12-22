@@ -12,9 +12,7 @@
 #![allow(clippy::unwrap_used)]
 
 mod wire_common;
-use cordion_model::monetization::entitlement::{
-    CreateTestEntitlementRequest, Entitlement, EntitlementOwnerType, EntitlementType,
-};
+use cordion_model::monetization::entitlement::{Entitlement, EntitlementType};
 use cordion_model::monetization::sku::{Sku, SkuFlags, SkuKind};
 use cordion_model::monetization::subscription::{Subscription, SubscriptionStatus};
 use serde_json::Value;
@@ -159,22 +157,4 @@ fn subscription_status_preserves_unknown_values() {
 
     assert_eq!(status.raw(), 9);
     assert_eq!(serde_json::to_value(status).unwrap(), serde_json::json!(9));
-}
-
-/// Tests the test entitlement request.
-#[test]
-fn create_test_entitlement_matches_documented_fields() {
-    let request: CreateTestEntitlementRequest = serde_json::from_str(
-        r#"{"sku_id": "1158857122189168803", "owner_id": "41771983429993000", "owner_type": 2}"#,
-    )
-    .unwrap();
-
-    assert_eq!(request.sku_id.get(), 1_158_857_122_189_168_803);
-    assert_eq!(request.owner_id, 41_771_983_429_993_000);
-    assert_eq!(request.kind, EntitlementOwnerType::USER);
-
-    let value = serde_json::to_value(request).unwrap();
-    assert_eq!(value["sku_id"], "1158857122189168803");
-    assert_eq!(value["owner_id"], "41771983429993000");
-    assert_eq!(value["owner_type"], 2);
 }

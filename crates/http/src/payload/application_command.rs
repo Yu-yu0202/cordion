@@ -2,42 +2,56 @@
  * Copyright (c) 2026 Yu-yu0202
  *
  * This Source Code Form is subject to the terms of the
- * Mozilla Public License, v. 2.0. If a copy of the MPL was
- * not distributed with this file, You can obtain one at
+ * Mozilla Public License, v. 2.0. If a copy of the MPL
+ * was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
 
-//! Request bodies of the application command endpoints.
+//! Payloads for application command registration and permissions.
 //!
-//! Registration endpoints take a smaller body than the command object they
-//! return: `id`, `application_id`, and `version` are absent, and the field set
-//! differs between global and guild scope. [`CreateGlobalApplicationCommandRequest`],
-//! [`EditGlobalApplicationCommandRequest`], [`CreateGuildApplicationCommandRequest`],
-//! and [`EditGuildApplicationCommandRequest`] are those four bodies, while
-//! [`BulkOverwriteApplicationCommandsRequest`] wraps the list of
-//! [`BulkOverwriteApplicationCommand`] entries the bulk overwrite endpoints
-//! take. [`ApplicationCommand`](super::ApplicationCommand) is the object the
-//! endpoints return.
-//!
-//! See [Discord's application commands][commands] for details.
-//!
-//! [commands]: https://docs.discord.com/developers/interactions/application-commands
+//! Choose a global or guild body to match the command's scope. Global
+//! registration accepts fields such as `integration_types` and `contexts`
+//! that the guild-specific bodies do not expose. Creating a command can
+//! overwrite an existing command of the same name in the target scope.
+//! Editing targets a command by ID, and
+//! [`BulkOverwriteApplicationCommandsPayload`] replaces the entire list for
+//! one scope. The returned command objects live in
+//! [`cordion_model::application_command`].
 
-use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
-use super::{
+use cordion_model::application::ApplicationIntegrationType;
+use cordion_model::application_command::{
     ApplicationCommandHandler, ApplicationCommandId, ApplicationCommandOption,
-    ApplicationCommandType, Localizations,
+    ApplicationCommandPermissions, ApplicationCommandType, Localizations,
 };
-use crate::application::ApplicationIntegrationType;
-use crate::interaction::InteractionContextType;
-use crate::permission::Permission;
+use cordion_model::interaction::InteractionContextType;
+use cordion_model::permission::Permission;
+use serde::Serialize;
+
+/// The body of `PUT /applications/{application.id}/guilds/{guild.id}/commands/{command.id}/permissions`.
+///
+/// The endpoint replaces the command's permissions with the list in this body,
+/// so every permission the command should keep has to be sent. Discord
+/// requires a user-authorized Bearer token with the
+/// `applications.commands.permissions.update` scope for this operation.
+/// This is separate from setting default member permissions on a command.
+/// See [Discord's edit application command permissions endpoint][endpoint] for
+/// details.
+///
+/// [endpoint]: https://docs.discord.com/developers/interactions/application-commands#edit-application-command-permissions
+#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct EditApplicationCommandPermissionsPayload<'a> {
+    /// The permissions to set for the command, up to 100 overwrites.
+    pub permissions: Cow<'a, [ApplicationCommandPermissions]>,
+}
 
 /// The body of `POST /applications/{application.id}/commands`.
 ///
 /// Creates or overwrites a global command. Discord documents this body without
 /// `id`, `application_id`, or `version`, which the returned
-/// [`ApplicationCommand`](super::ApplicationCommand) carries. `name` is the only
+/// [`ApplicationCommand`](cordion_model::application_command::ApplicationCommand) carries. `name` is the only
 /// required field; every other field is optional and is omitted during
 /// serialization when `None`.
 ///
@@ -54,32 +68,33 @@ use crate::permission::Permission;
 /// details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/interactions/application-commands#create-global-application-command
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
-pub struct CreateGlobalApplicationCommandRequest {
+#[derive(Clone, PartialEq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct CreateGlobalApplicationCommandPayload<'a> {
     /// The command's name, between 1 and 32 characters.
-    pub name: String,
+    pub name: Cow<'a, str>,
 
     /// Localized variants of [`name`](Self::name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Localizations>,
+    pub name_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
     /// Discord rejects this field for [`USER`](ApplicationCommandType::USER) and
     /// [`MESSAGE`](ApplicationCommandType::MESSAGE) commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Localizations>,
+    pub description_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
     /// Only [`CHAT_INPUT`](ApplicationCommandType::CHAT_INPUT) commands can
     /// define options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<Vec<ApplicationCommandOption>>,
+    pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -104,13 +119,13 @@ pub struct CreateGlobalApplicationCommandRequest {
     ///
     /// This only applies to globally-scoped commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub integration_types: Option<Vec<ApplicationIntegrationType>>,
+    pub integration_types: Option<Cow<'a, [ApplicationIntegrationType]>>,
 
     /// The interaction contexts where the command can be used.
     ///
     /// This only applies to globally-scoped commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contexts: Option<Vec<InteractionContextType>>,
+    pub contexts: Option<Cow<'a, [InteractionContextType]>>,
 
     /// The command's type, serialized as `type`.
     ///
@@ -137,7 +152,7 @@ pub struct CreateGlobalApplicationCommandRequest {
 ///
 /// Edits a global command. Discord documents every parameter as optional, and
 /// each provided field replaces the command's stored value entirely. The
-/// nullable fields that [`CreateGlobalApplicationCommandRequest`] documents
+/// nullable fields that [`CreateGlobalApplicationCommandPayload`] documents
 /// cannot be cleared by sending an explicit `null` here either, because `None`
 /// is omitted instead.
 ///
@@ -145,33 +160,34 @@ pub struct CreateGlobalApplicationCommandRequest {
 /// details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/interactions/application-commands#edit-global-application-command
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
-pub struct EditGlobalApplicationCommandRequest {
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct EditGlobalApplicationCommandPayload<'a> {
     /// The command's name, between 1 and 32 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
+    pub name: Option<Cow<'a, str>>,
 
     /// Localized variants of [`name`](Self::name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Localizations>,
+    pub name_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
     /// Discord rejects this field for [`USER`](ApplicationCommandType::USER) and
     /// [`MESSAGE`](ApplicationCommandType::MESSAGE) commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Localizations>,
+    pub description_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
     /// Only [`CHAT_INPUT`](ApplicationCommandType::CHAT_INPUT) commands can
     /// define options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<Vec<ApplicationCommandOption>>,
+    pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -196,13 +212,13 @@ pub struct EditGlobalApplicationCommandRequest {
     ///
     /// This only applies to globally-scoped commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub integration_types: Option<Vec<ApplicationIntegrationType>>,
+    pub integration_types: Option<Cow<'a, [ApplicationIntegrationType]>>,
 
     /// The interaction contexts where the command can be used.
     ///
     /// This only applies to globally-scoped commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contexts: Option<Vec<InteractionContextType>>,
+    pub contexts: Option<Cow<'a, [InteractionContextType]>>,
 
     /// The command's type, serialized as `type`.
     #[serde(rename = "type", default, skip_serializing_if = "Option::is_none")]
@@ -233,32 +249,33 @@ pub struct EditGlobalApplicationCommandRequest {
 /// details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/interactions/application-commands#create-guild-application-command
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
-pub struct CreateGuildApplicationCommandRequest {
+#[derive(Clone, PartialEq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct CreateGuildApplicationCommandPayload<'a> {
     /// The command's name, between 1 and 32 characters.
-    pub name: String,
+    pub name: Cow<'a, str>,
 
     /// Localized variants of [`name`](Self::name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Localizations>,
+    pub name_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
     /// Discord rejects this field for [`USER`](ApplicationCommandType::USER) and
     /// [`MESSAGE`](ApplicationCommandType::MESSAGE) commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Localizations>,
+    pub description_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
     /// Only [`CHAT_INPUT`](ApplicationCommandType::CHAT_INPUT) commands can
     /// define options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<Vec<ApplicationCommandOption>>,
+    pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -289,40 +306,41 @@ pub struct CreateGuildApplicationCommandRequest {
 ///
 /// Edits a guild command. Discord documents every parameter as optional, and
 /// each provided field replaces the command's stored value entirely. As with
-/// [`CreateGuildApplicationCommandRequest`], the globally-scoped command fields
+/// [`CreateGuildApplicationCommandPayload`], the globally-scoped command fields
 /// are not documented for this endpoint and are therefore not modeled.
 ///
 /// See [Discord's edit guild application command endpoint][endpoint] for
 /// details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/interactions/application-commands#edit-guild-application-command
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
-pub struct EditGuildApplicationCommandRequest {
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct EditGuildApplicationCommandPayload<'a> {
     /// The command's name, between 1 and 32 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
+    pub name: Option<Cow<'a, str>>,
 
     /// Localized variants of [`name`](Self::name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Localizations>,
+    pub name_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     ///
     /// Discord rejects this field for [`USER`](ApplicationCommandType::USER) and
     /// [`MESSAGE`](ApplicationCommandType::MESSAGE) commands.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Localizations>,
+    pub description_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's parameters, up to 25.
     ///
     /// Only [`CHAT_INPUT`](ApplicationCommandType::CHAT_INPUT) commands can
     /// define options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<Vec<ApplicationCommandOption>>,
+    pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -350,7 +368,7 @@ pub struct EditGuildApplicationCommandRequest {
 /// Discord documents this shape under
 /// [`Bulk Overwrite Guild Application Commands`], and the global bulk overwrite
 /// endpoint takes the same list without documenting its own field table. Unlike
-/// [`CreateGuildApplicationCommandRequest`], the list may carry the command's
+/// [`CreateGuildApplicationCommandPayload`], the list may carry the command's
 /// [`id`](Self::id) when it is already known, and the guild overwrite table
 /// documents `dm_permission`, `integration_types`, and `contexts`.
 ///
@@ -359,33 +377,34 @@ pub struct EditGuildApplicationCommandRequest {
 /// send it, so it is optional and omitted when `None` here.
 ///
 /// [`Bulk Overwrite Guild Application Commands`]: https://docs.discord.com/developers/interactions/application-commands#bulk-overwrite-guild-application-commands
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
-pub struct BulkOverwriteApplicationCommand {
+#[derive(Clone, PartialEq, Serialize, Debug)]
+#[cfg_attr(test, derive(serde::Deserialize))]
+pub struct BulkOverwriteApplicationCommand<'a> {
     /// The ID of the command, when it is already registered.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub id: Option<ApplicationCommandId>,
 
     /// The command's name, between 1 and 32 characters.
-    pub name: String,
+    pub name: Cow<'a, str>,
 
     /// Localized variants of [`name`](Self::name).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name_localizations: Option<Localizations>,
+    pub name_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's description, between 1 and 100 characters.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
+    pub description: Option<Cow<'a, str>>,
 
     /// Localized variants of [`description`](Self::description).
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description_localizations: Option<Localizations>,
+    pub description_localizations: Option<Cow<'a, Localizations>>,
 
     /// The command's parameters.
     ///
     /// Only [`CHAT_INPUT`](ApplicationCommandType::CHAT_INPUT) commands can
     /// define options.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub options: Option<Vec<ApplicationCommandOption>>,
+    pub options: Option<Cow<'a, [ApplicationCommandOption]>>,
 
     /// The default permissions a member must have to use the command.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -407,11 +426,11 @@ pub struct BulkOverwriteApplicationCommand {
 
     /// The installation contexts where the command is available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub integration_types: Option<Vec<ApplicationIntegrationType>>,
+    pub integration_types: Option<Cow<'a, [ApplicationIntegrationType]>>,
 
     /// The interaction contexts where the command can be used.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub contexts: Option<Vec<InteractionContextType>>,
+    pub contexts: Option<Cow<'a, [InteractionContextType]>>,
 
     /// The command's type, serialized as `type`.
     ///
@@ -433,8 +452,8 @@ pub struct BulkOverwriteApplicationCommand {
 ///
 /// A bulk overwrite replaces every command of every type in the target scope.
 /// The body is the bare JSON array of
-/// [`BulkOverwriteApplicationCommand`] entries, so this newtype serializes and
-/// deserializes as that array.
+/// [`BulkOverwriteApplicationCommand`] entries. Commands omitted from the
+/// list are removed from that scope; an empty array clears the entire list.
 ///
 /// See [Discord's bulk overwrite global application commands endpoint][global]
 /// and [Discord's bulk overwrite guild application commands endpoint][guild]
@@ -442,9 +461,10 @@ pub struct BulkOverwriteApplicationCommand {
 ///
 /// [global]: https://docs.discord.com/developers/interactions/application-commands#bulk-overwrite-global-application-commands
 /// [guild]: https://docs.discord.com/developers/interactions/application-commands#bulk-overwrite-guild-application-commands
-#[derive(Clone, PartialEq, Serialize, Deserialize, Debug, Default)]
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
+#[cfg_attr(test, derive(serde::Deserialize))]
 #[serde(transparent)]
-pub struct BulkOverwriteApplicationCommandsRequest {
+pub struct BulkOverwriteApplicationCommandsPayload<'a> {
     /// The commands that make up the scope's complete command list.
-    pub commands: Vec<BulkOverwriteApplicationCommand>,
+    pub commands: Cow<'a, [BulkOverwriteApplicationCommand<'a>]>,
 }

@@ -12,40 +12,30 @@
 #![allow(clippy::unwrap_used)]
 
 mod wire_common;
-use std::time::{Duration, UNIX_EPOCH};
 
 use cordion_model::audit_log::{AuditLog, AuditLogEvent};
 use cordion_model::auto_moderation::{
     AutoModerationActionType, AutoModerationEventType, AutoModerationRule,
     AutoModerationTriggerType, KeywordPresetType,
 };
-use cordion_model::channel::{Channel, ChannelType};
-use cordion_model::emoji::{
-    CreateApplicationEmojiRequest, CreateGuildEmojiRequest, Emoji, ModifyApplicationEmojiRequest,
-    ModifyGuildEmojiRequest,
-};
+use cordion_model::channel::ChannelType;
+use cordion_model::emoji::Emoji;
 use cordion_model::event::gateway::{AutoModerationActionExecution, InviteCreate};
 use cordion_model::guild::{Guild, GuildAgeRestrictionLevel, GuildFeature, VerificationLevel};
-use cordion_model::id::Id;
 use cordion_model::invite::{
     GuildInviteFlags, Invite, InviteTargetType, InviteType, InviteWithMetadata, PartialInvite,
     TargetUsersJobStatus, TargetUsersJobStatusCode,
 };
 use cordion_model::permission::Permission;
 use cordion_model::role::{Role, RoleColors, RoleFlags, RoleTags};
-use cordion_model::sticker::{
-    CreateGuildStickerRequest, Sticker, StickerFormatType, StickerPack, StickerPackList,
-    StickerType,
-};
+use cordion_model::sticker::{Sticker, StickerFormatType, StickerPack, StickerType};
 use cordion_model::user::{
     ApplicationRoleConnection, Connection, ConnectionService, ConnectionVisibility,
-    CreateDmRequest, CreateGroupDmRequest, NameplatePalette, PremiumType, User, UserFlags,
+    NameplatePalette, PremiumType, User, UserFlags,
 };
-use cordion_model::voice::{
-    ModifyCurrentUserVoiceStateRequest, ModifyUserVoiceStateRequest, VoiceRegion, VoiceState,
-};
+use cordion_model::voice::{VoiceRegion, VoiceState};
 use cordion_model::webhook::{Webhook, WebhookType};
-use serde_json::{Value, json};
+use serde_json::Value;
 use wire_common::*;
 
 /// Tests that permissions accept decimal strings and serialize as strings.
@@ -1617,98 +1607,6 @@ fn auto_moderation_action_execution_matches_documented_fields() {
     assert_eq!(value["matched_content"], serde_json::Value::Null);
 }
 
-/// Tests the direct message and group DM request payloads.
-#[test]
-fn channel_dm_requests_match_documented_fields() {
-    let create_dm = CreateDmRequest {
-        recipient_id: Id::<User>::new(1_088_605_110_638_227_537),
-    };
-    assert_eq!(
-        serde_json::to_value(create_dm).unwrap(),
-        serde_json::json!({"recipient_id": "1088605110638227537"})
-    );
-
-    let create_group: CreateGroupDmRequest = serde_json::from_str(
-        r#"{
-            "access_tokens": ["token-a", "token-b"],
-            "nicks": {"41771983429993000": "Nelly"}
-        }"#,
-    )
-    .unwrap();
-    assert_eq!(create_group.access_tokens.len(), 2);
-    assert_eq!(create_group.nicks.as_ref().unwrap().len(), 1);
-
-    let value = serde_json::to_value(&create_group).unwrap();
-    assert_eq!(value["access_tokens"][1], "token-b");
-    assert_eq!(value["nicks"]["41771983429993000"], "Nelly");
-}
-
-/// Tests the voice state modification request payloads.
-#[test]
-fn voice_state_requests_match_documented_fields() {
-    let current: ModifyCurrentUserVoiceStateRequest =
-        serde_json::from_str(r#"{"channel_id": "96008815106887111", "suppress": false}"#).unwrap();
-    assert_eq!(current.channel_id.unwrap().get(), 96_008_815_106_887_111);
-    assert_eq!(current.suppress, Some(false));
-    assert!(current.request_to_speak_timestamp.is_none());
-    assert_eq!(
-        serde_json::to_value(current).unwrap(),
-        serde_json::json!({
-            "channel_id": "96008815106887111",
-            "suppress": false
-        })
-    );
-
-    let user = ModifyUserVoiceStateRequest { channel_id: None, suppress: Some(true) };
-    assert_eq!(serde_json::to_value(user).unwrap(), serde_json::json!({"suppress": true}));
-
-    let speaking = ModifyCurrentUserVoiceStateRequest {
-        channel_id: Some(Id::<Channel>::new(96_008_815_106_887_111)),
-        suppress: None,
-        request_to_speak_timestamp: Some(UNIX_EPOCH + Duration::from_secs(1_693_579_682)),
-    };
-    assert_eq!(
-        serde_json::to_value(speaking).unwrap()["request_to_speak_timestamp"],
-        "2023-09-01T14:48:02+00:00"
-    );
-}
-
-/// Tests the sticker pack list response and guild sticker creation request.
-#[test]
-fn sticker_pack_list_and_create_request_match_documented_fields() {
-    let list: StickerPackList = serde_json::from_str(
-        r#"{
-            "sticker_packs": [
-                {
-                    "id": "847199849233514549",
-                    "stickers": [],
-                    "name": "Wumpus Beyond",
-                    "sku_id": "847199849233514547",
-                    "cover_sticker_id": "749053689419006003",
-                    "description": "Say hello to Wumpus!",
-                    "banner_asset_id": "761773777976819732"
-                }
-            ]
-        }"#,
-    )
-    .unwrap();
-
-    assert_eq!(list.sticker_packs.len(), 1);
-    assert_eq!(list.sticker_packs[0].name, "Wumpus Beyond");
-    assert_eq!(list.sticker_packs[0].stickers.len(), 0);
-    let value = serde_json::to_value(&list).unwrap();
-    assert_eq!(value["sticker_packs"][0]["id"], "847199849233514549");
-
-    let create: CreateGuildStickerRequest = serde_json::from_str(
-        r#"{"name": "Wave", "description": "Wumpus waves hello", "tags": "wumpus, wave"}"#,
-    )
-    .unwrap();
-    assert_eq!(create.name, "Wave");
-    assert_eq!(create.tags, "wumpus, wave");
-    let value = serde_json::to_value(&create).unwrap();
-    assert_eq!(value["description"], "Wumpus waves hello");
-}
-
 /// Tests that a reaction emoji object may carry a `null` name.
 #[test]
 fn emoji_allows_null_name_for_reactions() {
@@ -1801,82 +1699,10 @@ fn invite_target_users_job_status_matches_documented_fields() {
     assert_eq!(unknown.raw(), 9);
 }
 
-/// Tests that the emoji request bodies round-trip their documented fields,
-/// including the base64 128x128 image data.
-#[test]
-fn emoji_requests_round_trip_fields() {
-    let create = CreateGuildEmojiRequest {
-        name: "LUL".to_string(),
-        image: "data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string(),
-        roles: Some(vec![EVERYONE_ROLE]),
-    };
-    let value = serde_json::to_value(&create).unwrap();
-    assert_eq!(value["name"], "LUL");
-    assert_eq!(value["image"], "data:image/png;base64,aW1hZ2UtZGF0YQ==");
-    assert_eq!(value["roles"], json!(["41771983429993937"]));
-    let decoded: CreateGuildEmojiRequest = serde_json::from_value(value).unwrap();
-    assert_eq!(decoded, create);
-
-    let without_roles = CreateGuildEmojiRequest {
-        name: "LUL".to_string(),
-        image: "data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string(),
-        roles: None,
-    };
-    assert_eq!(
-        serde_json::to_value(&without_roles).unwrap(),
-        json!({"name": "LUL", "image": "data:image/png;base64,aW1hZ2UtZGF0YQ=="})
-    );
-    assert!(serde_json::from_str::<CreateGuildEmojiRequest>(r#"{"name": "LUL"}"#).is_err());
-
-    let modify = ModifyGuildEmojiRequest {
-        name: Some("LOL".to_string()),
-        roles: None,
-    };
-    let value = serde_json::to_value(&modify).unwrap();
-    assert_eq!(value["name"], "LOL");
-    assert!(value.get("roles").is_none());
-    let decoded: ModifyGuildEmojiRequest = serde_json::from_value(value).unwrap();
-    assert_eq!(decoded, modify);
-
-    let modify_roles = ModifyGuildEmojiRequest { name: None, roles: Some(vec![]) };
-    assert_eq!(serde_json::to_value(&modify_roles).unwrap(), json!({"roles": []}));
-
-    let empty = ModifyGuildEmojiRequest { name: None, roles: None };
-    assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
-
-    let create_app = CreateApplicationEmojiRequest {
-        name: "LUL".to_string(),
-        image: "data:image/png;base64,aW1hZ2UtZGF0YQ==".to_string(),
-    };
-    let value = serde_json::to_value(&create_app).unwrap();
-    assert_eq!(value["name"], "LUL");
-    assert_eq!(value["image"], "data:image/png;base64,aW1hZ2UtZGF0YQ==");
-    let decoded: CreateApplicationEmojiRequest = serde_json::from_value(value).unwrap();
-    assert_eq!(decoded, create_app);
-    assert!(
-        serde_json::from_str::<CreateApplicationEmojiRequest>(
-            r#"{"name": "LUL", "image": "data:image/png;base64,"}"#
-        )
-        .is_ok()
-    );
-
-    let modify_app = ModifyApplicationEmojiRequest { name: Some("LOL".to_string()) };
-    assert_eq!(serde_json::to_value(&modify_app).unwrap(), json!({"name": "LOL"}));
-    assert_eq!(
-        serde_json::from_str::<ModifyApplicationEmojiRequest>(r#"{"name": "LOL"}"#).unwrap(),
-        modify_app
-    );
-
-    let empty_app = ModifyApplicationEmojiRequest { name: None };
-    assert_eq!(serde_json::to_value(&empty_app).unwrap(), json!({}));
-}
-
 use cordion_model::emoji::ApplicationEmojiList;
 use cordion_model::monetization::entitlement::Entitlement;
 use cordion_model::monetization::sku::Sku;
 use cordion_model::permission::PermissionsResponse;
-use cordion_model::sticker::ModifyGuildStickerRequest;
-use cordion_model::user::ModifyCurrentUserRequest;
 
 /// Tests the computed permissions response.
 #[test]
@@ -1887,62 +1713,6 @@ fn permissions_response_matches_documented_fields() {
     assert_eq!(
         serde_json::to_value(response).unwrap(),
         serde_json::json!({"permissions": "2112"})
-    );
-}
-
-/// Tests the modify guild sticker request body.
-#[test]
-fn modify_guild_sticker_request_matches_documented_fields() {
-    let request: ModifyGuildStickerRequest = serde_json::from_str(
-        r#"{"name": "Wave", "description": "Wumpus waves hello", "tags": "wumpus, wave"}"#,
-    )
-    .unwrap();
-
-    assert_eq!(request.name.as_deref(), Some("Wave"));
-    assert_eq!(request.tags.as_deref(), Some("wumpus, wave"));
-
-    assert_eq!(
-        serde_json::to_value(&request).unwrap(),
-        serde_json::json!({
-            "name": "Wave",
-            "description": "Wumpus waves hello",
-            "tags": "wumpus, wave"
-        })
-    );
-    assert_eq!(
-        serde_json::to_value(ModifyGuildStickerRequest {
-            name: None,
-            description: None,
-            tags: None,
-        })
-        .unwrap(),
-        serde_json::json!({})
-    );
-}
-
-/// Tests the modify current user request body.
-#[test]
-fn modify_current_user_request_matches_documented_fields() {
-    let request: ModifyCurrentUserRequest = serde_json::from_str(
-        r#"{"username": "new-name", "avatar": "data:image/png;base64,BASE64", "banner": null}"#,
-    )
-    .unwrap();
-
-    assert_eq!(request.username.as_deref(), Some("new-name"));
-    assert_eq!(request.avatar.as_deref(), Some("data:image/png;base64,BASE64"));
-    assert!(request.banner.is_none());
-
-    let value = serde_json::to_value(&request).unwrap();
-    assert_eq!(value["username"], "new-name");
-    assert!(value.get("banner").is_none());
-    assert_eq!(
-        serde_json::to_value(ModifyCurrentUserRequest {
-            username: None,
-            avatar: None,
-            banner: None,
-        })
-        .unwrap(),
-        serde_json::json!({})
     );
 }
 

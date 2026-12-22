@@ -14,12 +14,19 @@
 //! can borrow strings, slices, and resources or own them when needed.
 //! See [`crate::request`] for available endpoint methods.
 
+pub mod application;
+pub mod application_command;
 pub mod auto_moderation;
 pub mod channel;
+pub mod emoji;
 pub mod guild;
 pub mod interaction;
 pub mod invite;
 pub mod message;
+pub mod monetization;
+pub mod sticker;
+pub mod user;
+pub mod voice;
 pub mod webhook;
 
 #[cfg(test)]

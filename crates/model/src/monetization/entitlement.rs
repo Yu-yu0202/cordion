@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::application::ApplicationId;
 use crate::guild::GuildId;
-use crate::id::{Id, Identifiable, snowflake};
+use crate::id::{Id, Identifiable};
 use crate::monetization::sku::SkuId;
 use crate::user::UserId;
 
@@ -162,7 +162,7 @@ impl Identifiable for Entitlement {
     }
 }
 
-/// The owner type of a [`CreateTestEntitlementRequest`].
+/// The owner type of a test entitlement.
 ///
 /// Unrecognized values are preserved. See [Discord's create test entitlement
 /// endpoint][endpoint] for the documented values.
@@ -186,32 +186,4 @@ impl EntitlementOwnerType {
     pub const fn raw(self) -> u8 {
         self.0
     }
-}
-
-/// The body of `POST /applications/{application.id}/entitlements`.
-///
-/// Creates a test entitlement for a guild or user. Discord returns a partial
-/// [`Entitlement`] that never contains `subscription_id`, `starts_at`, or
-/// `ends_at`, because the entitlement is valid in perpetuity.
-///
-/// See [Discord's create test entitlement endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/entitlement#create-test-entitlement
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct CreateTestEntitlementRequest {
-    /// The ID of the SKU the entitlement grants access to.
-    pub sku_id: SkuId,
-
-    /// The ID of the guild or user the entitlement is granted to.
-    ///
-    /// The value is a guild ID when [`kind`](Self::kind) is
-    /// [`EntitlementOwnerType::GUILD`] and a user ID when it is
-    /// [`EntitlementOwnerType::USER`], so it is not tied to a single resource
-    /// type. Discord sends it as a snowflake-formatted decimal string.
-    #[serde(with = "snowflake")]
-    pub owner_id: u64,
-
-    /// Whether [`owner_id`](Self::owner_id) names a guild or a user.
-    #[serde(rename = "owner_type")]
-    pub kind: EntitlementOwnerType,
 }
