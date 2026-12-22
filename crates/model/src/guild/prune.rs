@@ -15,8 +15,6 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::role::RoleId;
-
 /// The response of `GET` and `POST /guilds/{guild.id}/prune`.
 ///
 /// [`pruned`](Self::pruned) is `null` when the count is not computed or a prune
@@ -30,31 +28,4 @@ pub struct GuildPruneCount {
     /// The number of members that were or would be removed, when computed.
     #[serde(default)]
     pub pruned: Option<u64>,
-}
-
-/// The body of `POST /guilds/{guild.id}/prune`.
-///
-/// See [Discord's begin guild prune endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/guild#begin-guild-prune
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct BeginGuildPruneRequest {
-    /// The number of days to prune, between 1 and 30.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub days: Option<u64>,
-
-    /// Whether to compute and return the prune count.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub compute_prune_count: Option<bool>,
-
-    /// The roles to include in the prune.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub include_roles: Option<Vec<RoleId>>,
-
-    /// The reason for the prune.
-    ///
-    /// Discord deprecated this field in favor of the `X-Audit-Log-Reason`
-    /// header.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub reason: Option<String>,
 }

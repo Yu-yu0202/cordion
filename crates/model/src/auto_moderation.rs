@@ -18,9 +18,6 @@
 //! permission. The `TIMEOUT` action additionally requires
 //! `MODERATE_MEMBERS`.
 //!
-//! The endpoint bodies in this module are [`CreateAutoModerationRuleRequest`]
-//! and [`ModifyAutoModerationRuleRequest`].
-//!
 //! See [Discord's Auto Moderation resource][resource] for details.
 //!
 //! [resource]: https://docs.discord.com/developers/resources/auto-moderation
@@ -284,96 +281,4 @@ impl Identifiable for AutoModerationRule {
     fn id(&self) -> Id<Self> {
         self.id
     }
-}
-
-/// The body of `POST /guilds/{guild.id}/auto-moderation/rules`.
-///
-/// [`name`](Self::name), [`event_type`](Self::event_type),
-/// [`trigger_type`](Self::trigger_type), and [`actions`](Self::actions) are
-/// required by Discord. The remaining fields are optional and are omitted
-/// during serialization when `None`; [`enabled`](Self::enabled) defaults to
-/// `false` when omitted.
-///
-/// See [Discord's create auto moderation rule endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/auto-moderation#create-auto-moderation-rule
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct CreateAutoModerationRuleRequest {
-    /// The rule's name.
-    pub name: String,
-
-    /// The event type that triggers this rule.
-    pub event_type: AutoModerationEventType,
-
-    /// The type of content that triggers this rule.
-    pub trigger_type: AutoModerationTriggerType,
-
-    /// Additional trigger metadata for this rule.
-    ///
-    /// Discord documents this field as optional and omittable based on
-    /// [`trigger_type`](Self::trigger_type).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub trigger_metadata: Option<AutoModerationTriggerMetadata>,
-
-    /// The actions executed when this rule triggers.
-    pub actions: Vec<AutoModerationAction>,
-
-    /// Whether this rule is enabled.
-    ///
-    /// Discord documents `false` as the default when this field is omitted.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-
-    /// The role IDs that should not be affected by this rule, at most 20.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exempt_roles: Option<Vec<RoleId>>,
-
-    /// The channel IDs that should not be affected by this rule, at most 50.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exempt_channels: Option<Vec<ChannelId>>,
-}
-
-/// The body of `PATCH /guilds/{guild.id}/auto-moderation/rules/{rule.id}`.
-///
-/// Discord documents every parameter of this endpoint as optional, so every
-/// field is omitted during serialization when `None` and an omitted field
-/// leaves the rule unchanged. Discord does not accept
-/// [`trigger_type`](AutoModerationRule::trigger_type) on this endpoint; a rule's
-/// trigger type cannot be changed.
-///
-/// See [Discord's modify auto moderation rule endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/auto-moderation#modify-auto-moderation-rule
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct ModifyAutoModerationRuleRequest {
-    /// The rule's name.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub name: Option<String>,
-
-    /// The event type that triggers this rule.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub event_type: Option<AutoModerationEventType>,
-
-    /// Additional trigger metadata for this rule.
-    ///
-    /// Discord documents this field as optional and omittable based on the
-    /// rule's existing [`trigger_type`](AutoModerationRule::trigger_type).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub trigger_metadata: Option<AutoModerationTriggerMetadata>,
-
-    /// The actions executed when this rule triggers.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actions: Option<Vec<AutoModerationAction>>,
-
-    /// Whether this rule is enabled.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-
-    /// The role IDs that should not be affected by this rule, at most 20.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exempt_roles: Option<Vec<RoleId>>,
-
-    /// The channel IDs that should not be affected by this rule, at most 50.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub exempt_channels: Option<Vec<ChannelId>>,
 }

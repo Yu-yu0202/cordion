@@ -16,10 +16,8 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use cordion_model::audit_log::{AuditLog, AuditLogEvent};
 use cordion_model::auto_moderation::{
-    AutoModerationAction, AutoModerationActionMetadata, AutoModerationActionType,
-    AutoModerationEventType, AutoModerationRule, AutoModerationTriggerMetadata,
-    AutoModerationTriggerType, CreateAutoModerationRuleRequest, KeywordPresetType,
-    ModifyAutoModerationRuleRequest,
+    AutoModerationActionType, AutoModerationEventType, AutoModerationRule,
+    AutoModerationTriggerType, KeywordPresetType,
 };
 use cordion_model::channel::{Channel, ChannelType};
 use cordion_model::emoji::{
@@ -1871,139 +1869,6 @@ fn emoji_requests_round_trip_fields() {
 
     let empty_app = ModifyApplicationEmojiRequest { name: None };
     assert_eq!(serde_json::to_value(&empty_app).unwrap(), json!({}));
-}
-
-/// Tests that the Auto Moderation rule request bodies round-trip their
-/// documented fields, including trigger metadata and actions.
-#[test]
-fn auto_moderation_rule_requests_round_trip_fields() {
-    let create = CreateAutoModerationRuleRequest {
-        name: "Keyword Filter 1".to_string(),
-        event_type: AutoModerationEventType::MESSAGE_SEND,
-        trigger_type: AutoModerationTriggerType::KEYWORD,
-        trigger_metadata: Some(AutoModerationTriggerMetadata {
-            keyword_filter: Some(vec!["cat*".to_string(), "*dog".to_string()]),
-            regex_patterns: Some(vec!["(b|c)at".to_string()]),
-            presets: None,
-            allow_list: None,
-            mention_total_limit: None,
-            mention_raid_protection_enabled: None,
-        }),
-        actions: vec![
-            AutoModerationAction {
-                kind: AutoModerationActionType::BLOCK_MESSAGE,
-                metadata: Some(AutoModerationActionMetadata {
-                    custom_message: Some(
-                        "Please keep financial discussions limited to the #finance channel"
-                            .to_string(),
-                    ),
-                    ..Default::default()
-                }),
-            },
-            AutoModerationAction {
-                kind: AutoModerationActionType::SEND_ALERT_MESSAGE,
-                metadata: Some(AutoModerationActionMetadata {
-                    channel_id: Some(request_channel_id(123_456_789_123_456_789)),
-                    ..Default::default()
-                }),
-            },
-        ],
-        enabled: Some(true),
-        exempt_roles: Some(vec![EVERYONE_ROLE]),
-        exempt_channels: Some(vec![request_channel_id(523_456_789_123_456_789)]),
-    };
-
-    let value = serde_json::to_value(&create).unwrap();
-    assert_eq!(value["name"], "Keyword Filter 1");
-    assert_eq!(value["event_type"], 1);
-    assert_eq!(value["trigger_type"], 1);
-    assert_eq!(value["trigger_metadata"]["keyword_filter"], json!(["cat*", "*dog"]));
-    assert_eq!(value["trigger_metadata"]["regex_patterns"], json!(["(b|c)at"]));
-    assert_eq!(value["actions"][0]["type"], 1);
-    assert_eq!(
-        value["actions"][0]["metadata"]["custom_message"],
-        "Please keep financial discussions limited to the #finance channel"
-    );
-    assert_eq!(value["actions"][1]["type"], 2);
-    assert_eq!(value["actions"][1]["metadata"]["channel_id"], "123456789123456789");
-    assert_eq!(value["enabled"], true);
-    assert_eq!(value["exempt_roles"], json!(["41771983429993937"]));
-    assert_eq!(value["exempt_channels"], json!(["523456789123456789"]));
-
-    let decoded: CreateAutoModerationRuleRequest = serde_json::from_value(value).unwrap();
-    assert_eq!(decoded, create);
-
-    let minimal = CreateAutoModerationRuleRequest {
-        name: "Spam Filter".to_string(),
-        event_type: AutoModerationEventType::MESSAGE_SEND,
-        trigger_type: AutoModerationTriggerType::SPAM,
-        trigger_metadata: None,
-        actions: vec![],
-        enabled: None,
-        exempt_roles: None,
-        exempt_channels: None,
-    };
-    assert_eq!(
-        serde_json::to_value(&minimal).unwrap(),
-        json!({
-            "name": "Spam Filter",
-            "event_type": 1,
-            "trigger_type": 3,
-            "actions": []
-        })
-    );
-    assert!(
-        serde_json::from_str::<CreateAutoModerationRuleRequest>(
-            r#"{"event_type": 1, "trigger_type": 3, "actions": []}"#
-        )
-        .is_err()
-    );
-
-    let preset = CreateAutoModerationRuleRequest {
-        name: "Preset Filter".to_string(),
-        event_type: AutoModerationEventType::MESSAGE_SEND,
-        trigger_type: AutoModerationTriggerType::KEYWORD_PRESET,
-        trigger_metadata: Some(AutoModerationTriggerMetadata {
-            presets: Some(vec![KeywordPresetType::PROFANITY, KeywordPresetType::SLURS]),
-            ..Default::default()
-        }),
-        actions: vec![],
-        enabled: None,
-        exempt_roles: None,
-        exempt_channels: None,
-    };
-    let value = serde_json::to_value(&preset).unwrap();
-    assert_eq!(value["trigger_metadata"]["presets"], json!([1, 3]));
-    assert!(value["trigger_metadata"].get("keyword_filter").is_none());
-
-    let modify = ModifyAutoModerationRuleRequest {
-        name: Some("Renamed Filter".to_string()),
-        event_type: Some(AutoModerationEventType::MEMBER_UPDATE),
-        trigger_metadata: None,
-        actions: None,
-        enabled: Some(false),
-        exempt_roles: None,
-        exempt_channels: None,
-    };
-    let value = serde_json::to_value(&modify).unwrap();
-    assert_eq!(value["name"], "Renamed Filter");
-    assert_eq!(value["event_type"], 2);
-    assert_eq!(value["enabled"], false);
-    assert!(value.get("trigger_type").is_none());
-    let decoded: ModifyAutoModerationRuleRequest = serde_json::from_value(value).unwrap();
-    assert_eq!(decoded, modify);
-
-    let empty = ModifyAutoModerationRuleRequest {
-        name: None,
-        event_type: None,
-        trigger_metadata: None,
-        actions: None,
-        enabled: None,
-        exempt_roles: None,
-        exempt_channels: None,
-    };
-    assert_eq!(serde_json::to_value(&empty).unwrap(), json!({}));
-    assert_eq!(serde_json::from_str::<ModifyAutoModerationRuleRequest>("{}").unwrap(), empty);
 }
 
 use cordion_model::emoji::ApplicationEmojiList;

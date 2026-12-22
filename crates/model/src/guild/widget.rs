@@ -85,25 +85,3 @@ pub struct GuildWidgetMember {
     /// The URL of the user's widget avatar.
     pub avatar_url: String,
 }
-
-/// The body of `PATCH /guilds/{guild.id}/widget`.
-///
-/// Discord documents that all attributes of the [guild widget settings
-/// object][object] may be passed in with JSON, so both fields of that object
-/// are optional and omitted during serialization when `None`.
-///
-/// See [Discord's modify guild widget endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-widget
-/// [object]: https://docs.discord.com/developers/resources/guild#guild-widget-settings-object
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct ModifyGuildWidgetRequest {
-    /// Whether the widget is enabled.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-
-    /// The ID of the channel the widget generates an invite to, or `None` to
-    /// leave it unchanged.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub channel_id: Option<ChannelId>,
-}

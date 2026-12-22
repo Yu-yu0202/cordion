@@ -162,34 +162,3 @@ pub struct OnboardingPromptOption {
     /// serialized as `null` when `None`.
     pub description: Option<String>,
 }
-
-/// The body of `PUT /guilds/{guild.id}/onboarding`.
-///
-/// Discord documents every parameter of this endpoint as optional, so every
-/// field is omitted during serialization when `None` and an omitted field
-/// leaves the onboarding configuration unchanged.
-///
-/// See [Discord's modify guild onboarding endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-onboarding
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct ModifyGuildOnboardingRequest {
-    /// The prompts shown during onboarding and in the customize community view.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub prompts: Option<Vec<OnboardingPrompt>>,
-
-    /// The channel IDs that members are opted into automatically.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub default_channel_ids: Option<Vec<ChannelId>>,
-
-    /// Whether onboarding is enabled in the guild.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-
-    /// The current onboarding mode.
-    ///
-    /// Discord's field table marks this as required, but its own example omits
-    /// the field; unknown values are preserved.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub mode: Option<OnboardingMode>,
-}

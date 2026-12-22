@@ -14,7 +14,9 @@
 //! can borrow strings, slices, and resources or own them when needed.
 //! See [`crate::request`] for available endpoint methods.
 
+pub mod auto_moderation;
 pub mod channel;
+pub mod guild;
 pub mod interaction;
 pub mod invite;
 pub mod message;

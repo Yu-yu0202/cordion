@@ -49,31 +49,3 @@ pub struct WelcomeScreenChannel {
     /// Discord sends `null` when no emoji is set.
     pub emoji_name: Option<String>,
 }
-
-/// The body of `PATCH /guilds/{guild.id}/welcome-screen`.
-///
-/// Discord documents every parameter of this endpoint as optional and nullable,
-/// so every field is omitted during serialization when `None` and an omitted
-/// field leaves the welcome screen unchanged. Because omission means "leave
-/// unchanged", the fields Discord documents as nullable cannot be cleared by
-/// sending `null` through this type.
-///
-/// See [Discord's modify guild welcome screen endpoint][endpoint] for details.
-///
-/// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-welcome-screen
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Debug)]
-pub struct ModifyGuildWelcomeScreenRequest {
-    /// Whether the welcome screen is enabled.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub enabled: Option<bool>,
-
-    /// The channels linked in the welcome screen and their display options.
-    ///
-    /// Discord allows at most five entries.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub welcome_channels: Option<Vec<WelcomeScreenChannel>>,
-
-    /// The server description to show in the welcome screen.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub description: Option<String>,
-}
