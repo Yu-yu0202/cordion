@@ -58,7 +58,7 @@ pub(crate) struct MultipartRequest<F> {
 }
 
 impl<F> MultipartRequest<F> {
-    pub(crate) fn new(form: MultipartForm, build: F) -> Self {
+    pub(crate) const fn new(form: MultipartForm, build: F) -> Self {
         Self { form, build }
     }
 }
