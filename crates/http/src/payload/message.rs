@@ -54,7 +54,7 @@ use crate::payload::message::poll::PollCreatePayload;
 /// See [Discord's create message endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/message#create-message
-#[derive(Clone, PartialEq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct CreateMessagePayload<'a> {
     /// The message's contents, up to 2000 characters.
@@ -162,7 +162,7 @@ pub struct CreateMessagePayload<'a> {
 /// See [Discord's edit message endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/message#edit-message
-#[derive(Clone, PartialEq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct EditMessagePayload<'a> {
     /// The message's contents, up to 2000 characters.

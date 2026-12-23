@@ -55,7 +55,7 @@ pub struct CreateGroupDmPayload<'a> {
 /// See [Discord's modify current user endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/user#modify-current-user
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyCurrentUserPayload<'a> {
     /// The user's new username.

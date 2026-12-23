@@ -170,7 +170,7 @@ pub struct CreateGuildChannelPayload<'a> {
 /// See [Discord's modify channel endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/channel#modify-channel
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 pub struct ModifyGuildChannelPayload<'a> {
     /// The channel's name, between 1 and 100 characters.
     ///
@@ -337,7 +337,7 @@ pub struct ModifyGroupDmChannelPayload<'a> {
 /// See [Discord's modify channel endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/channel#modify-channel
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 pub struct ModifyThreadChannelPayload<'a> {
     /// The thread's name, between 1 and 100 characters.
     ///

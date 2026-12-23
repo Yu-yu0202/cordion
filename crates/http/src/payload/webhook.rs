@@ -236,7 +236,7 @@ pub struct EditWebhookMessagePayload<'a> {
 /// See [Discord's create webhook endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/webhook#create-webhook
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct CreateWebhookPayload<'a> {
     /// The webhook's name, between 1 and 80 characters.

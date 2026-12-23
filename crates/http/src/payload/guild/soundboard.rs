@@ -67,7 +67,7 @@ pub struct CreateGuildSoundboardSoundPayload<'a> {
 /// See [Discord's modify guild soundboard sound endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/soundboard#modify-guild-soundboard-sound
-#[derive(Clone, PartialEq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildSoundboardSoundPayload<'a> {
     /// The sound's name, between 2 and 32 characters.

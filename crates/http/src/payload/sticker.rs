@@ -46,7 +46,7 @@ pub struct CreateGuildStickerPayload<'a> {
 /// See [Discord's modify guild sticker endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/sticker#modify-guild-sticker
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildStickerPayload<'a> {
     /// The sticker's name, between 2 and 30 characters.

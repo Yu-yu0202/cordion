@@ -61,7 +61,7 @@ pub struct CreateStageInstancePayload<'a> {
 /// See [Discord's modify stage instance endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/stage-instance#modify-stage-instance
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyStageInstancePayload<'a> {
     /// The topic of the Stage instance, between 1 and 120 characters.

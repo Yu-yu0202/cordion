@@ -27,7 +27,7 @@ use crate::patch::Patch;
 /// See [Discord's modify guild incident actions endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-incident-actions
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildIncidentActionsPayload {
     /// When invites become enabled again.

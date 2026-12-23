@@ -63,7 +63,7 @@ use crate::patch::Patch;
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild
 /// [Data URI scheme]: https://docs.discord.com/developers/reference#image-data
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildPayload<'a> {
     /// The guild's name, between 2 and 100 characters.

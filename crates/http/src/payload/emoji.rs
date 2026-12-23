@@ -60,7 +60,7 @@ pub struct CreateGuildEmojiPayload<'a> {
 /// See [Discord's modify guild emoji endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/emoji#modify-guild-emoji
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildEmojiPayload<'a> {
     /// The emoji's name.
@@ -103,7 +103,7 @@ pub struct CreateApplicationEmojiPayload<'a> {
 /// See [Discord's modify application emoji endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/emoji#modify-application-emoji
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyApplicationEmojiPayload<'a> {
     /// The emoji's name.

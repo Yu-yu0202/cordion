@@ -30,7 +30,7 @@ use crate::patch::Patch;
 /// See [Discord's create lobby endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/lobby#create-lobby
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct CreateLobbyPayload<'a> {
     /// The lobby metadata to set.
@@ -75,7 +75,7 @@ pub struct CreateOrJoinLobbyPayload<'a> {
 /// See [Discord's modify lobby endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/lobby#modify-lobby
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyLobbyPayload<'a> {
     /// The lobby metadata to write.
@@ -166,7 +166,7 @@ pub struct BulkLobbyMemberPayload<'a> {
 /// See [Discord's add a member to a lobby endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/lobby#add-a-member-to-a-lobby
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct UpsertLobbyMemberPayload<'a> {
     /// The member's metadata to set.
@@ -193,7 +193,7 @@ pub struct UpsertLobbyMemberPayload<'a> {
 /// See [Discord's link channel to lobby endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/lobby#link-channel-to-lobby
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct LinkLobbyChannelPayload {
     /// The channel to link, or `None` to unlink the lobby.

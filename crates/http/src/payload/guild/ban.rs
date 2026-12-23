@@ -21,7 +21,7 @@ use serde::Serialize;
 /// See [Discord's create guild ban endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#create-guild-ban
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct CreateGuildBanPayload {
     /// The number of seconds of the user's messages to delete.

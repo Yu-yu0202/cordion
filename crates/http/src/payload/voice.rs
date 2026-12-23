@@ -27,7 +27,7 @@ use serde::Serialize;
 /// for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/voice#modify-current-user-voice-state
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyCurrentUserVoiceStatePayload {
     /// The ID of the channel the user is currently in.
@@ -54,7 +54,7 @@ pub struct ModifyCurrentUserVoiceStatePayload {
 /// state endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/voice#modify-user-voice-state
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyUserVoiceStatePayload {
     /// The ID of the channel the user is currently in.

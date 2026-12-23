@@ -83,7 +83,7 @@ pub struct CreateAutoModerationRulePayload<'a> {
 /// See [Discord's modify auto moderation rule endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/auto-moderation#modify-auto-moderation-rule
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyAutoModerationRulePayload<'a> {
     /// The rule's name.

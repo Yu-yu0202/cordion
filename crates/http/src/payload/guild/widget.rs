@@ -25,7 +25,7 @@ use crate::patch::Patch;
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-widget
 /// [object]: https://docs.discord.com/developers/resources/guild#guild-widget-settings-object
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildWidgetPayload {
     /// Whether the widget is enabled.

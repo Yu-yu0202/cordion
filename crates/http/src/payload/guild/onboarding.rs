@@ -24,7 +24,7 @@ use serde::Serialize;
 /// See [Discord's modify guild onboarding endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-onboarding
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildOnboardingPayload<'a> {
     /// The prompts shown during onboarding and in the customize community view.

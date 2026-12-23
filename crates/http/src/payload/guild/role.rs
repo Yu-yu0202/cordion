@@ -32,7 +32,7 @@ use crate::patch::Patch;
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#create-guild-role
 /// [Data URI scheme]: https://docs.discord.com/developers/reference#image-data
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct CreateGuildRolePayload<'a> {
     /// The role's name, at most 100 characters.
@@ -108,7 +108,7 @@ pub struct ModifyGuildRolePosition {
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-role
 /// [Data URI scheme]: https://docs.discord.com/developers/reference#image-data
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildRolePayload<'a> {
     /// The role's name, at most 100 characters.

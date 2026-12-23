@@ -47,7 +47,7 @@ pub struct CreateGuildTemplatePayload<'a> {
 /// See [Discord's modify guild template endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild-template#modify-guild-template
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildTemplatePayload<'a> {
     /// The template's name, between 1 and 100 characters.

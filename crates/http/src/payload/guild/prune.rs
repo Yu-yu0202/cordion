@@ -19,7 +19,7 @@ use serde::Serialize;
 /// See [Discord's begin guild prune endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#begin-guild-prune
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct BeginGuildPrunePayload<'a> {
     /// The number of days to prune, between 1 and 30.

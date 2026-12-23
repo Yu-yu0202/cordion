@@ -24,7 +24,7 @@ use serde::Serialize;
 /// details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/application-identity-profile#update-application-identity-profile
-#[derive(Clone, PartialEq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct UpdateApplicationIdentityProfilePayload<'a> {
     /// The user's username in the external system.
@@ -46,7 +46,7 @@ pub struct UpdateApplicationIdentityProfilePayload<'a> {
 /// See [Discord's delete application identity endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/application-identity-profile#delete-application-identity
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct DeleteApplicationIdentityPayload<'a> {
     /// The provider-specific identifier that disambiguates the identity to

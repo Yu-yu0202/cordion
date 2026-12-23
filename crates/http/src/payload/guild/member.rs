@@ -57,7 +57,7 @@ pub struct AddGuildMemberPayload<'a> {
 /// modify guild member endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-guild-member
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildMemberPayload<'a> {
     /// The member's nickname.
@@ -105,7 +105,7 @@ pub struct ModifyGuildMemberPayload<'a> {
 /// [Discord's modify current member endpoint][endpoint] for details.
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild#modify-current-member
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyCurrentMemberPayload<'a> {
     /// The member's nickname in the guild.

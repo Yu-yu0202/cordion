@@ -125,7 +125,7 @@ pub struct CreateGuildScheduledEventPayload<'a> {
 ///
 /// [endpoint]: https://docs.discord.com/developers/resources/guild-scheduled-event#modify-guild-scheduled-event
 /// [Data URI scheme]: https://docs.discord.com/developers/reference#image-data
-#[derive(Clone, PartialEq, Eq, Serialize, Debug)]
+#[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct ModifyGuildScheduledEventPayload<'a> {
     /// The channel where the event is hosted.
