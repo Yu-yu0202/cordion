@@ -16,6 +16,8 @@
 //! fields using it omit [`Patch::Unchanged`], serialize [`Patch::Null`] as
 //! `null`, and serialize [`Patch::Set`] as the contained value.
 //!
+//! # Examples
+//!
 //! ```
 //! use cordion_http::patch::Patch;
 //! use serde::Serialize;

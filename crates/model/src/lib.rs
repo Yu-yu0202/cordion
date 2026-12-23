@@ -17,6 +17,8 @@
 //! field documentation to see whether missing and `null` values are treated
 //! alike and how `None` is serialized.
 //!
+//! # Examples
+//!
 //! ```
 //! use cordion_model::channel::{Channel, ChannelId, ChannelType};
 //!

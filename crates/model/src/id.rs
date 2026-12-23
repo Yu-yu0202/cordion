@@ -30,6 +30,8 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 ///
 /// # Examples
 ///
+/// Implement the trait manually:
+///
 /// ```
 /// use cordion_model::id::{Id, IdTarget};
 ///
@@ -40,9 +42,7 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// let my_resource_id = Id::<MyResource>::new(123);
 /// ```
 ///
-/// # Derive macro
-///
-/// Use [`cordion_macro::IdTarget`] to implement this trait automatically.
+/// Or use [`cordion_macro::IdTarget`] to implement this trait automatically:
 ///
 /// ```
 /// use cordion_macro::IdTarget;

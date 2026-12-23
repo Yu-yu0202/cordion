@@ -86,6 +86,10 @@ where
 /// `None` is serialized as `null` and `null` is deserialized as `None`; the
 /// presence of the field itself is controlled by the surrounding type.
 ///
+/// Add `skip_serializing_if = "Option::is_none"` if `None` should omit the key.
+///
+/// # Examples
+///
 /// ```
 /// use std::time::{Duration, SystemTime, UNIX_EPOCH};
 ///
@@ -110,8 +114,6 @@ where
 /// # Ok(())
 /// # }
 /// ```
-///
-/// Add `skip_serializing_if = "Option::is_none"` if `None` should omit the key.
 pub mod option {
     use std::borrow::Cow;
     use std::time::SystemTime;

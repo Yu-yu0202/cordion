@@ -46,6 +46,13 @@
 //! effects, such as preserving a value, clearing it, or replacing a list. Check
 //! the field documentation before building an update payload.
 //!
+//! A serializable body is not necessarily accepted by Discord. Permissions,
+//! required combinations of fields, and limits such as string lengths still
+//! apply. Multipart file contents are supplied separately from their JSON
+//! metadata; see [`crate::multipart`].
+//!
+//! # Examples
+//!
 //! ```
 //! use cordion_http::patch::Patch;
 //! use cordion_http::payload::{channel::VoiceStatusPayload, webhook::EditWebhookMessagePayload};
@@ -66,11 +73,6 @@
 //! # Ok(())
 //! # }
 //! ```
-//!
-//! A serializable body is not necessarily accepted by Discord. Permissions,
-//! required combinations of fields, and limits such as string lengths still
-//! apply. Multipart file contents are supplied separately from their JSON
-//! metadata; see [`crate::multipart`].
 
 pub mod application;
 pub mod application_command;

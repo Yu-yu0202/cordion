@@ -36,6 +36,8 @@ impl<V: ApiVersion> HttpClient<V> {
     /// [`Request::target_user_ids_from_file`] for a CSV upload. Setting either
     /// one replaces the other in the builder.
     ///
+    /// # Examples
+    ///
     /// ```no_run
     /// use cordion_http::client::{error::HttpError, HttpClient};
     /// use cordion_model::{channel::ChannelId, invite::Invite, user::UserId};

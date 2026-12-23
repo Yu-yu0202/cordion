@@ -27,6 +27,8 @@ impl<V: ApiVersion> HttpClient<V> {
     /// complete sets, so include every explicit permission bit the overwrite
     /// should retain.
     ///
+    /// # Examples
+    ///
     /// ```no_run
     /// use cordion_http::client::{error::HttpError, HttpClient};
     /// use cordion_http::request::channel::permission::PermissionTarget;

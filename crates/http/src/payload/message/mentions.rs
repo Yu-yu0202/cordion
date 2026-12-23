@@ -26,6 +26,12 @@ use serde::Serialize;
 /// an explicit empty `parse` array and leave the ID lists unset.
 /// `AllowedMentions::default()` produces `{}`, not `{"parse":[]}`.
 ///
+/// See [Discord's allowed mentions object][object] for details.
+///
+/// [object]: https://docs.discord.com/developers/resources/message#allowed-mentions-object
+///
+/// # Examples
+///
 /// ```
 /// use cordion_http::payload::message::mentions::AllowedMentions;
 /// use serde_json::{json, to_value};
@@ -39,10 +45,6 @@ use serde::Serialize;
 /// # Ok(())
 /// # }
 /// ```
-///
-/// See [Discord's allowed mentions object][object] for details.
-///
-/// [object]: https://docs.discord.com/developers/resources/message#allowed-mentions-object
 #[derive(Clone, PartialEq, Eq, Serialize, Debug, Default)]
 #[cfg_attr(test, derive(serde::Deserialize))]
 pub struct AllowedMentions<'a> {

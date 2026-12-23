@@ -24,6 +24,8 @@
 //! should be supplied without the `Bot ` prefix. Reuse the client or clone it
 //! to share connections and rate-limit state.
 //!
+//! # Examples
+//!
 //! ```no_run
 //! use cordion_http::client::{HttpClient, HttpClientOptions};
 //!
