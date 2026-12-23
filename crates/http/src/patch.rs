@@ -55,10 +55,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 /// treats an omitted field as "leave unchanged", `null` as "clear or reset",
 /// and a value as "set". Use [`Patch::Unchanged`] to leave a field untouched
 /// and [`Patch::Null`] when an explicit `null` is required.
-#[derive(Clone, Copy, Default, Eq, PartialEq, Debug)]
+#[derive(Clone, Copy, Eq, PartialEq, Debug)]
 pub enum Patch<T> {
     /// Omit the field from the request body.
-    #[default]
     Unchanged,
 
     /// Serialize the field as `null`.
@@ -66,6 +65,16 @@ pub enum Patch<T> {
 
     /// Serialize the field with the contained value.
     Set(T),
+}
+
+#[expect(
+    clippy::derivable_impls,
+    reason = "derive すると不要な型境界が追加されたり解析がおかしくなる"
+)]
+impl<T> Default for Patch<T> {
+    fn default() -> Self {
+        Self::Unchanged
+    }
 }
 
 impl<T> Patch<T> {
