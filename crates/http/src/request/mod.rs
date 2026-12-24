@@ -157,10 +157,6 @@ impl<'a, P> AuditPayload<'a, P> {
 }
 
 impl AuditOptions<'_> {
-    pub(crate) const fn new() -> Self {
-        Self { reason: None }
-    }
-
     /// Applies the audit reason to the request builder's `X-Audit-Log-Reason` header.
     pub(crate) fn apply(&self, builder: reqwest::RequestBuilder) -> reqwest::RequestBuilder {
         match &self.reason {
