@@ -4,7 +4,7 @@ members = ["crates/http","crates/macro", "crates/model"]
 
 [workspace.package]
 edition = "2024"
-license = "MPL-2"
+license = "MPL-2.0"
 
 [workspace.dependencies]
 cordion-macro = { path = "crates/macro", version = "0.1.0" }
