@@ -13,15 +13,17 @@
 //!
 //! The client supports fetching, modifying, or deleting a channel, following
 //! an announcement channel, changing a voice channel's status, triggering
-//! typing, and working with invites and permission overwrites. Body types for
-//! channel creation and modification are in
-//! [`crate::payload::channel::modify`]; thread creation bodies are in
-//! [`crate::payload::channel::thread`].
+//! typing, creating, editing, fetching, deleting, and crossposting messages,
+//! and working with invites and permission overwrites. Body types for channel
+//! creation and modification are in [`crate::payload::channel::modify`]; thread
+//! creation bodies are in [`crate::payload::channel::thread`]. Message bodies
+//! are in [`crate::payload::message`].
 
 pub mod delete;
 pub mod follow;
 pub mod get;
 pub mod invite;
+pub mod message;
 pub mod modify;
 pub mod permission;
 pub mod typing;

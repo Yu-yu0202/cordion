@@ -18,9 +18,15 @@
 //! JSON as `payload_json`. For message-style bodies, the
 //! [`attachment`](crate::payload::message::attachment) module models the
 //! metadata in that JSON separately from the actual file.
+//!
+//! [`Attachment`] pairs an [`Upload`] with optional message attachment
+//! metadata. [`EditAttachment`] represents an existing attachment to retain or
+//! a new [`Attachment`] to upload when editing a message.
 
+pub(crate) mod attachment;
 pub(crate) mod form;
 pub(crate) mod reader;
 pub(crate) mod upload;
 
+pub use attachment::{Attachment, EditAttachment};
 pub use upload::Upload;
