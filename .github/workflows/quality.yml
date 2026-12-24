@@ -1,0 +1,53 @@
+name: Code Quality
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFMT_TOOLCHAIN: nightly-2026-12-24
+
+jobs:
+  quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Setup rustfmt
+        run: rustup toolchain install "$RUSTFMT_TOOLCHAIN" --component rustfmt --profile minimal
+
+      - name: Setup cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo "+$RUSTFMT_TOOLCHAIN" fmt --all -- --check
+
+      - name: Check
+        run: cargo check --locked --workspace --all-features
+
+      - name: Clippy
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+
+      - name: Documentation
+        run: cargo doc --locked --workspace --all-features --no-deps
+        env:
+          RUSTDOCFLAGS: "-D warnings"
