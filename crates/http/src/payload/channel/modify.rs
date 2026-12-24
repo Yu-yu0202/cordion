@@ -17,7 +17,7 @@
 //! three parameter tables of `PATCH /channels/{channel.id}`.
 //!
 //! Check the field documentation when building an edit. Nullable fields use
-//! [`Patch`](crate::patch::Patch): `Patch::Unchanged` omits the key and
+//! [`Patch`]: `Patch::Unchanged` omits the key and
 //! preserves the current value, `Patch::Null` sends `null` and resets it, and
 //! `Patch::Set` sets a value. Other optional fields use `Option` and are
 //! omitted when `None`; for example, [`ModifyGuildChannelPayload::name`] set

@@ -12,7 +12,7 @@
 //! Payloads for message endpoints.
 //!
 //! [`CreateMessagePayload`] omits unset fields. [`EditMessagePayload`] uses
-//! [`Patch`](crate::patch::Patch) so each field can be omitted, explicitly
+//! [`Patch`] so each field can be omitted, explicitly
 //! cleared with `null`, or set to a value. [`BulkDeleteMessagesPayload`]
 //! carries IDs rather than message objects.
 //!
